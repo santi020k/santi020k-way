@@ -24,13 +24,21 @@ const hasPullRequestPermission = (workflow, job) => {
   return permissions === 'write-all' || mapping(permissions)['pull-requests'] === 'write'
 }
 
+const tokenExpression = token => typeof token === 'string' ?
+  token.trim().match(/^\$\{\{\s*([^}]+?)\s*\}\}$/u)?.[1]?.trim().replace(/\s*\|\|\s*/gu, ' || ') :
+  undefined
+
 const hasAutomationToken = (workflow, job, step, documentedToken) => {
   const environment = { ...mapping(workflow.env), ...mapping(job.env), ...mapping(step.env) }
-  const token = environment.GITHUB_TOKEN ?? mapping(step.with)['github-token']
+  const inputs = mapping(step.with)
+  const major = /^changesets\/action@v(\d+)(?:\.|$)/u.exec(step.uses)?.[1]
+  const modern = Number(major) >= 2 || Object.hasOwn(inputs, 'version-script') || Object.hasOwn(inputs, 'publish-script')
+  const token = modern ? inputs['github-token'] ?? '${{ github.token }}' : environment.GITHUB_TOKEN ?? inputs['github-token']
+  const expression = tokenExpression(token)
 
-  if (typeof token !== 'string') return false
+  // V2 takes the input and refuses a conflicting legacy environment token.
+  if (modern && environment.GITHUB_TOKEN && tokenExpression(environment.GITHUB_TOKEN) !== expression) return false
 
-  const expression = token.trim().match(/^\$\{\{\s*([^}]+?)\s*\}\}$/u)?.[1]?.trim().replace(/\s*\|\|\s*/gu, ' || ')
   const fallback = `secrets.${documentedToken ?? 'CHANGESETS_TOKEN'} || github.token`
 
   return expression === fallback || (!documentedToken && expression === 'github.token')

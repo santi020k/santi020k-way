@@ -82,6 +82,9 @@ from the workflow and job unless overridden by the step. Publishing concurrency 
 and must not cancel an active release at either workflow or job level. YAML comments and settings
 on unrelated steps, jobs or workflows do not satisfy these safeguards. The optional
 `CHANGESETS_TOKEN` fallback is accepted when no dedicated token name is documented.
+The audit recognizes `publish` and `publish-script`, and accepts the `github-token` input. It
+preserves v1's environment-token precedence and checks v2's input-token precedence and refusal of
+conflicting environment tokens. Whitespace around the fallback operator does not affect matching.
 
 ### Retry behavior
 

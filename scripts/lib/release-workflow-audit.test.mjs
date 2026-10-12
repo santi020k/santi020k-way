@@ -216,3 +216,24 @@ test('current Changesets input names keep the same publishing safeguards', async
     assert.equal(result.status, expectedStatus, result.stdout + result.stderr)
   }
 })
+
+test('Changesets v2 rejects conflicting tokens while v1 keeps environment precedence', async t => {
+  const { script, workflows } = await fixture(t)
+
+  for (const [version, input, expectedStatus] of [
+    ['v1', '${{ secrets.UNRELATED_TOKEN }}', 0],
+    ['v2', '${{ secrets.UNRELATED_TOKEN }}', 1],
+    ['v2', '${{ github.token }}', 0]
+  ]) {
+    const workflow = validWorkflow.replace('changesets/action@v1', `changesets/action@${version}`)
+      .replace('        with:', `        with:\n          github-token: ${input}`)
+
+    await writeFile(join(workflows, 'release.yml'), workflow)
+
+    const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' })
+
+    assert.equal(result.status, expectedStatus, result.stdout + result.stderr)
+
+    if (expectedStatus === 1) assert.match(result.stdout, /documented automation token/u)
+  }
+})
