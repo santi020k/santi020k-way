@@ -2,9 +2,10 @@ import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { isTitleWorkflowReady } from './lib/pr-title-audit.mjs'
+
 const projectDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const projectsDirectory = resolve(projectDirectory, '..')
-const templatePath = join(projectDirectory, 'templates/pr-title.yml')
 
 const exceptions = new Map([
   [
@@ -36,22 +37,6 @@ for (const entry of entries) {
 
 repositories.sort((left, right) => basename(left).localeCompare(basename(right)))
 
-const expectedWorkflow = await readFile(templatePath, 'utf8')
-
-const conventionalTypes = [
-  'feat',
-  'fix',
-  'docs',
-  'style',
-  'chore',
-  'refactor',
-  'perf',
-  'test',
-  'ci',
-  'build',
-  'revert'
-]
-
 let issueCount = 0
 
 console.log('| Repository | PR title workflow |')
@@ -74,17 +59,7 @@ for (const repository of repositories) {
     await readFile(workflowPath, 'utf8') :
     undefined
 
-  const isSemanticEquivalent =
-    workflow &&
-    (workflow.includes('action-semantic-pull-request@') ||
-      workflow.includes('PR_TITLE')) &&
-      workflow.includes('autorelease: pending') &&
-      workflow.includes('synchronize') &&
-      workflow.includes('labeled') &&
-      workflow.includes('unlabeled') &&
-      conventionalTypes.every(type => workflow.includes(type))
-
-  const isReady = workflow === expectedWorkflow || isSemanticEquivalent
+  const isReady = workflow !== undefined && isTitleWorkflowReady(workflow)
 
   issueCount += Number(!isReady)
 
