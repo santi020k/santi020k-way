@@ -23,11 +23,13 @@ const json = async (url, value) => {
 
 await rm(output, { recursive: true, force: true })
 
-for (const host of ['codex', 'claude']) {
-  const marketplace = new URL(`${host}/`, output)
+for (const edition of ['codex', 'claude', 'codex-remote', 'claude-remote']) {
+  const host = edition.startsWith('claude') ? 'claude' : 'codex'
+  const remote = edition.endsWith('-remote')
+  const marketplace = new URL(`${edition}/`, output)
   const plugin = new URL('santi020k-way/', marketplace)
 
-  await mkdir(new URL('runtime/data/', plugin), { recursive: true })
+  await mkdir(new URL(remote ? 'assets/' : 'runtime/data/', plugin), { recursive: true })
 
   const metadata = {
     name: 'santi020k-way',
@@ -35,33 +37,58 @@ for (const host of ['codex', 'claude']) {
     description: pkg.description,
     author: pkg.author,
     homepage: pkg.homepage,
+    repository: pkg.repository.url.replace(/^git\+/u, '').replace(/\.git$/u, ''),
     license: 'MIT'
+  }
+
+  const interfaceMetadata = {
+    displayName: 'The santi020k Way',
+    shortDescription: 'Shared engineering standards',
+    longDescription: pkg.description,
+    developerName: 'Santiago Molina',
+    category: 'Developer Tools',
+    capabilities: ['Read engineering standards', 'Apply reusable workflows'],
+    websiteURL: pkg.homepage,
+    defaultPrompt: ['Use the santi020k Way to review this repository and recommend applicable standards.']
   }
 
   await json(new URL('plugin.json', plugin), {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
-    ...metadata
+    ...metadata,
+    skills: './skills/',
+    ...(host === 'codex' ? { extensions: { 'com.openai': { interface: interfaceMetadata } } } : {})
   })
 
   await json(new URL('mcp.json', plugin), {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
     mcpServers: {
       'santi020k-way': {
-        type: 'stdio',
-        command: 'node',
-        args: ['./runtime/cli.mjs', 'mcp'],
-        cwd: './'
+        ...(remote ?
+          {
+            type: 'streamable-http',
+            url: 'https://way.santi020k.com/mcp',
+            extensions: { 'com.openai': { auth: { type: 'none' } } }
+          } :
+          {
+            type: 'stdio',
+            command: 'node',
+            args: ['./runtime/cli.mjs', 'mcp'],
+            cwd: './'
+          })
       }
     }
   })
 
-  const launch =
-    host === 'claude' ?
-      {
-        command: 'node',
-        args: ['${CLAUDE_PLUGIN_ROOT}/runtime/cli.mjs', 'mcp']
-      } :
-      { command: 'node', args: ['runtime/cli.mjs', 'mcp'], cwd: './' }
+  const localLaunch = host === 'claude' ?
+    { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/runtime/cli.mjs', 'mcp'] } :
+    { command: 'node', args: ['runtime/cli.mjs', 'mcp'], cwd: './' }
+
+  const remoteLaunch = {
+    type: host === 'claude' ? 'http' : 'streamable-http',
+    url: 'https://way.santi020k.com/mcp'
+  }
+
+  const launch = remote ? remoteLaunch : localLaunch
 
   await json(new URL('.mcp.json', plugin), {
     mcpServers: { 'santi020k-way': launch }
@@ -77,16 +104,7 @@ for (const host of ['codex', 'claude']) {
       skills: './skills/',
       mcpServers: './.mcp.json',
       ...(host === 'codex' ?
-        { interface: {
-          displayName: 'The santi020k Way',
-          shortDescription: 'Shared engineering standards',
-          longDescription: pkg.description,
-          developerName: 'Santiago Molina',
-          category: 'Developer Tools',
-          capabilities: ['Read engineering standards', 'Apply reusable workflows'],
-          websiteURL: pkg.homepage,
-          defaultPrompt: ['Use the santi020k Way to review this repository and recommend applicable standards.']
-        } } :
+        { interface: interfaceMetadata } :
         {})
     }
   )
@@ -133,11 +151,15 @@ for (const host of ['codex', 'claude']) {
       )
   }
 
+  await cp(new URL('packages/plugin/README.md', root), new URL('README.md', plugin))
+
+  await cp(new URL('LICENSE', root), new URL('LICENSE', plugin))
+
+  if (remote) continue
+
   await cp(
     new URL('packages/way/dist/data/catalog.json', root), new URL('runtime/data/catalog.json', plugin)
   )
-
-  await cp(new URL('LICENSE', root), new URL('LICENSE', plugin))
 
   await build({
     entryPoints: [fileURLToPath(new URL('packages/way/src/cli.ts', root))],
@@ -151,3 +173,21 @@ for (const host of ['codex', 'claude']) {
     }
   })
 }
+
+// One repository root can be discovered by both native hosts.
+const combined = new URL('marketplace/', output)
+
+for (const host of ['codex', 'claude']) {
+  await cp(new URL(`${host}/santi020k-way/`, output), new URL(`${host}/santi020k-way/`, combined), { recursive: true })
+
+  const path = host === 'codex' ? '.agents/plugins/marketplace.json' : '.claude-plugin/marketplace.json'
+  const manifest = JSON.parse(await readFile(new URL(`${host}/${path}`, output), 'utf8'))
+
+  manifest.plugins[0].source = host === 'codex' ?
+    { source: 'local', path: './codex/santi020k-way' } :
+    './claude/santi020k-way'
+
+  await json(new URL(path, combined), manifest)
+}
+
+await cp(new URL('packages/plugin/README.md', root), new URL('README.md', combined))

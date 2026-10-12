@@ -22,7 +22,7 @@ Santiago-owned projects—available to Codex, Claude Code, and people from the s
 Read the guides at [way.santi020k.com](https://way.santi020k.com), explore the
 [public source](https://github.com/santi020k/santi020k-way), or download the CLI and agent plugins
 from [GitHub Releases](https://github.com/santi020k/santi020k-way/releases).
-Publication and deployment follow the [release plan](docs/release-v0.2.0.md).
+Publication and deployment follow the [release plan](docs/release-v1.0.0.md).
 
 ## Understand the way of working
 
@@ -64,7 +64,7 @@ unmanaged hooks are preserved; resolve a reported conflict before installing.
 
 GitHub Actions runs the same full gate for pull requests and before release publication or
 automatic website deployment from `main`. Production deployment uses the protected `production`
-environment and Infisical OIDC; see the [release plan](docs/release-v0.2.0.md) for setup and recovery.
+environment and Infisical OIDC; see the [release plan](docs/release-v1.0.0.md) for setup and recovery.
 
 ## Add it to your agent
 
@@ -86,6 +86,14 @@ and retrieve the packaged standards without reading arbitrary files or sending y
 The CLI separately manages global instructions with preview, backup and rollback. Your model,
 permissions, trusted directories, credentials and other runtime settings remain local. Optional
 MCP-only examples live in `config/`; avoid registering the server twice.
+
+## V1 development
+
+The [v1 plan](docs/release-v1.0.0.md) adds a hosted catalog at `/mcp` and automated native
+marketplaces. `pnpm build` generates offline editions in `packages/plugin/dist/{codex,claude}`,
+remote editions in `packages/plugin/dist/{codex-remote,claude-remote}`, and a combined Git
+marketplace in `packages/plugin/dist/marketplace`. These are development outputs until v1 is
+published. Directory submission remains separate from marketplace publication.
 
 ## Workspace
 

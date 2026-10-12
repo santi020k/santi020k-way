@@ -42,3 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WAY_PUBLISH_NPM: ${{ inputs.publish-npm }}
+      - name: Publish generated Codex and Claude marketplaces
+        run: node scripts/publish-marketplace.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

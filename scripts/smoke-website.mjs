@@ -1,21 +1,46 @@
 import assert from 'node:assert/strict'
+import { setTimeout } from 'node:timers/promises'
+
+import { exerciseHttpEndpoint } from '../packages/way/test-support/http.ts'
 
 const origin = 'https://way.santi020k.com'
 
-for (const path of ['/', '/standards/', '/start/', '/sitemap.xml']) {
-  const response = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(15000) })
+assert.match(process.env.GITHUB_SHA ?? '', /^[a-f\d]{40}$/u, 'Smoke checks require the expected deployment commit.')
 
-  assert.equal(response.status, 200, `Public route failed: ${path}`)
+const verify = async () => {
+  for (const path of ['/', '/standards/', '/start/', '/sitemap.xml']) {
+    const response = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(15_000) })
 
-  const body = await response.text()
+    assert.equal(response.status, 200, `Public route failed: ${path}`)
 
-  assert.ok(body.includes(path === '/sitemap.xml' ? '<urlset' : 'The santi020k Way'))
+    const body = await response.text()
+
+    assert.ok(body.includes(path === '/sitemap.xml' ? '<urlset' : 'The santi020k Way'))
+  }
+
+  const response = await fetch(`${origin}/version.json?revision=${process.env.GITHUB_SHA}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
+
+  assert.equal(response.status, 200)
+
+  assert.equal((await response.json()).commit, process.env.GITHUB_SHA)
+
+  await exerciseHttpEndpoint(new URL('/mcp', origin))
 }
 
-const response = await fetch(`${origin}/version.json?revision=${process.env.GITHUB_SHA}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+// A successful upload may precede the public edge revision. Retry a bounded number of times;
+// permanent route, revision, or MCP integrity failures still fail the deployment job.
+for (let attempt = 1; attempt <= 12; attempt++) {
+  try {
+    await verify()
 
-assert.equal(response.status, 200)
+    console.log('Public routes, deployed revision, and remote MCP catalog verified.')
 
-assert.equal((await response.json()).commit, process.env.GITHUB_SHA)
+    break
+  } catch (error) {
+    if (attempt === 12) throw error
 
-console.log('Public routes and deployed revision verified.')
+    console.log(`Deployment smoke check not ready (${attempt}/12); retrying in 5 seconds.`)
+
+    await setTimeout(5000)
+  }
+}

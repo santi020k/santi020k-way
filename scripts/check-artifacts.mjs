@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,6 +101,47 @@ try {
     const executable = server.args[0].replace('${CLAUDE_PLUGIN_ROOT}', plugin)
 
     await exerciseServer(host === 'codex' ? join(plugin, executable) : executable, plugin)
+  }
+
+  for (const host of ['codex', 'claude']) {
+    const plugin = join(root, 'packages/plugin/dist', `${host}-remote`, 'santi020k-way')
+    const manifest = JSON.parse(await readFile(join(plugin, 'plugin.json'), 'utf8'))
+    const portable = JSON.parse(await readFile(join(plugin, 'mcp.json'), 'utf8'))
+    const adapter = JSON.parse(await readFile(join(plugin, '.mcp.json'), 'utf8'))
+
+    assert.equal(manifest.version, catalog.version)
+
+    assert.equal(manifest.skills, './skills/')
+
+    assert.match(manifest.repository, /^https:\/\/github\.com\//u)
+
+    assert.deepEqual(portable.mcpServers['santi020k-way'], {
+      type: 'streamable-http',
+      url: 'https://way.santi020k.com/mcp',
+      extensions: { 'com.openai': { auth: { type: 'none' } } }
+    })
+
+    assert.deepEqual(adapter.mcpServers['santi020k-way'], {
+      type: host === 'claude' ? 'http' : 'streamable-http',
+      url: 'https://way.santi020k.com/mcp'
+    })
+
+    await assert.rejects(stat(join(plugin, 'runtime')), { code: 'ENOENT' })
+
+    assert.ok((await readFile(join(plugin, 'README.md'), 'utf8')).split(/\s+/u).length >= 40)
+
+    for (const skill of await readdir(join(plugin, 'skills')))
+      for (const entry of catalog.entries)
+        assert.equal(await readFile(join(plugin, 'skills', skill, 'references', `${entry.id}.md`), 'utf8'), entry.content)
+
+    const marketplacePath = host === 'codex' ? '.agents/plugins/marketplace.json' : '.claude-plugin/marketplace.json'
+    const combined = JSON.parse(await readFile(join(root, 'packages/plugin/dist/marketplace', marketplacePath), 'utf8'))
+
+    assert.deepEqual(combined.plugins[0].source, host === 'codex' ?
+      { source: 'local', path: './codex/santi020k-way' } :
+      './claude/santi020k-way')
+
+    assert.ok(await readFile(join(root, 'packages/plugin/dist/marketplace', host, 'santi020k-way/plugin.json'), 'utf8'))
   }
 
   const cli = await readFile(join(root, 'packages/way/dist/cli.js'), 'utf8')

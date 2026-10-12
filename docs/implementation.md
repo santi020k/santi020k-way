@@ -137,3 +137,29 @@ keeping deployment credentials out of validation jobs. Deployment and release re
 checkout after validation; no untrusted PR artifacts are promoted into production. Production
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
 remain an explicit workflow dispatch because package publication has a separate approval boundary.
+
+## V1 hosted catalog and marketplace delivery
+
+`mcp-server.ts` owns the three shared catalog tools. `mcp.ts` supplies stdio; `http.ts` supplies
+stateless Streamable HTTP with a 32 KiB request limit, host/origin validation, no subscriptions,
+and no application request logging. The immutable catalog is validated once per Worker isolate.
+`worker.ts` routes only `/mcp` to that handler and delegates website paths to the existing ASSETS
+binding. The SDK handles both modern and legacy stateless protocol traffic. Localhost hosts are
+accepted for local Wrangler verification; untrusted browser origins are rejected. There is no
+browser CORS API: Codex and Claude connect through their MCP transports.
+
+The existing protected production workflow deploys the Worker and website together. `pnpm check`
+includes a Wrangler dry run. Post-deployment smoke checks require the expected commit, then check
+HTTP catalog version and hash against the local release. Twelve bounded attempts allow edge
+propagation before reporting a deployment failure.
+
+The plugin builder also produces remote editions without local runtimes and a combined native
+marketplace. After immutable release publication, GitHub Actions publishes the generated tree to
+`plugin-marketplace` with GitHub's Git Data API. This generated distribution branch is an intentional
+exception to development branch naming. Both native hosts discover their marketplace at its root.
+The publisher requires merged main, a matching published version tag, a stable GitHub Release,
+and existing branch ownership metadata. It rejects version regressions and different commits for
+the same version, preserves history, verifies the complete generated Git tree on retry, and never force-updates a racing branch. Failed publication
+is retried through the release workflow; runtime credentials and agent homes are never copied.
+The remote editions remain submission candidates until their listing metadata, ZIP artifacts,
+publisher verification, demo, and public endpoint acceptance are complete; see the v1 plan.

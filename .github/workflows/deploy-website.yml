@@ -50,7 +50,7 @@ jobs:
           secret-path: ${{ vars.INFISICAL_SECRET_PATH }}
           secret-name: CLOUDFLARE_API_TOKEN
           include-imports: false
-      - name: Deploy static assets and custom domain
+      - name: Deploy catalog Worker, static assets, and custom domain
         run: pnpm exec wrangler deploy --config apps/website/wrangler.jsonc
-      - name: Verify public routes and deployed revision
+      - name: Verify public routes, deployed revision, and MCP catalog
         run: node scripts/smoke-website.mjs

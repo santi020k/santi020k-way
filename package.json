@@ -20,7 +20,7 @@
     "audit:all": "node scripts/audit-release-workflows.mjs --check && node scripts/audit-repository-presentation.mjs --check && node scripts/audit-quality-gates.mjs && node scripts/audit-pr-title-workflows.mjs",
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "check": "pnpm check:policy && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:artifacts && pnpm format:check",
+    "check": "pnpm check:policy && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:artifacts && pnpm check:worker && pnpm format:check",
     "lint": "pnpm --filter @santi020k/way build && eslint . --max-warnings=0",
     "lint:fix": "pnpm --filter @santi020k/way build && eslint . --fix --max-warnings=0",
     "typecheck": "turbo run typecheck && tsc -p tsconfig.json --noEmit",
@@ -31,7 +31,8 @@
     "format:check": "prettier --check \"**/*.{md,json,yml,yaml,css}\"",
     "changeset": "changeset",
     "way": "node packages/way/dist/cli.js",
-    "package:release": "node scripts/package-release.mjs"
+    "package:release": "node scripts/package-release.mjs",
+    "check:worker": "wrangler deploy --dry-run --config apps/website/wrangler.jsonc"
   },
   "engines": {
     "node": ">=22.22.3"
