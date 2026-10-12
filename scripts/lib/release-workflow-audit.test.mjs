@@ -40,7 +40,7 @@ test('release audit requires an actual version command rather than a Node versio
     ['          # version: pnpm changeset version', 1],
     ['          version: ""', 1],
     ['          version: pnpm changeset version', 0],
-    ['          version-script: pnpm changeset version', 0],
+    ['          version-script: pnpm changeset version', 1],
     ['        with: { version: pnpm changeset version }', 0]
   ]) {
     await writeFile(join(workflows, 'release.yml'), [
@@ -206,6 +206,7 @@ test('current Changesets input names keep the same publishing safeguards', async
 
   for (const [content, expectedStatus] of [
     [workflow, 0],
+    [workflow.replace('          version-script:', '          version:'), 1],
     [workflow.replace('  cancel-in-progress: false', '  cancel-in-progress: true'), 1],
     [workflow.replace('on: [push, workflow_dispatch]', 'on: push'), 1]
   ]) {
@@ -225,8 +226,10 @@ test('Changesets v2 rejects conflicting tokens while v1 keeps environment preced
     ['v2', '${{ secrets.UNRELATED_TOKEN }}', 1],
     ['v2', '${{ github.token }}', 0]
   ]) {
-    const workflow = validWorkflow.replace('changesets/action@v1', `changesets/action@${version}`)
+    let workflow = validWorkflow.replace('changesets/action@v1', `changesets/action@${version}`)
       .replace('        with:', `        with:\n          github-token: ${input}`)
+
+    if (version === 'v2') workflow = workflow.replace('          version:', '          version-script:').replace('          publish:', '          publish-script:')
 
     await writeFile(join(workflows, 'release.yml'), workflow)
 

@@ -28,11 +28,18 @@ const tokenExpression = token => typeof token === 'string' ?
   token.trim().match(/^\$\{\{\s*([^}]+?)\s*\}\}$/u)?.[1]?.trim().replace(/\s*\|\|\s*/gu, ' || ') :
   undefined
 
-const hasAutomationToken = (workflow, job, step, documentedToken) => {
+const isModernAction = step => {
+  const major = /^changesets\/action@v(\d+)(?:\.|$)/u.exec(step.uses)?.[1]
+  const inputs = mapping(step.with)
+
+  return major !== undefined ?
+    Number(major) >= 2 :
+    Object.hasOwn(inputs, 'version-script') || Object.hasOwn(inputs, 'publish-script')
+}
+
+const hasAutomationToken = (workflow, job, step, documentedToken, modern) => {
   const environment = { ...mapping(workflow.env), ...mapping(job.env), ...mapping(step.env) }
   const inputs = mapping(step.with)
-  const major = /^changesets\/action@v(\d+)(?:\.|$)/u.exec(step.uses)?.[1]
-  const modern = Number(major) >= 2 || Object.hasOwn(inputs, 'version-script') || Object.hasOwn(inputs, 'publish-script')
   const token = modern ? inputs['github-token'] ?? '${{ github.token }}' : environment.GITHUB_TOKEN ?? inputs['github-token']
   const expression = tokenExpression(token)
 
@@ -67,12 +74,13 @@ const hasTrigger = (workflow, event) => {
 const stepIssues = (workflow, job, step, documentedToken) => {
   const issues = []
   const inputs = mapping(step.with)
+  const modern = isModernAction(step)
 
   if (!hasPullRequestPermission(workflow, job)) issues.push('release PR permission')
 
-  if (!['version', 'version-script'].some(key => nonempty(inputs[key]))) issues.push('version command')
+  if (!nonempty(inputs[modern ? 'version-script' : 'version'])) issues.push('version command')
 
-  if (!hasAutomationToken(workflow, job, step, documentedToken)) issues.push('documented automation token')
+  if (!hasAutomationToken(workflow, job, step, documentedToken, modern)) issues.push('documented automation token')
 
   if (['publish', 'publish-script'].some(key => nonempty(inputs[key]))) {
     if (!hasSafeConcurrency(workflow, job)) issues.push('non-cancelling publish concurrency')
