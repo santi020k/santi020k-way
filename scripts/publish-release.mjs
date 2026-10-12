@@ -38,19 +38,21 @@ if (refs) {
     throw new Error('This version already belongs to a different commit.')
 }
 
-const existing = await fetch(
+const fetchRelease = () => fetch(
   `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${tag}`, {
     headers: {
       Authorization: `Bearer ${process.env.GH_TOKEN}`,
       Accept: 'application/vnd.github+json'
-    }
+    },
+    signal: AbortSignal.timeout(30000)
   }
 )
 
-if (existing.ok) {
-  if (!refs) throw new Error('Existing release has no matching tag.')
+const verifyPublishedRelease = async (response, state) => {
+  if (!response.ok)
+    throw new Error(`Cannot verify GitHub release state (HTTP ${response.status}).`)
 
-  const release = await existing.json()
+  const release = await response.json()
 
   const expected = [
     `santi020k-way-codex-${pkg.version}.tgz`,
@@ -66,7 +68,7 @@ if (existing.ok) {
     )
   ) {
     throw new Error(
-      'Existing release is incomplete. Inspect it and prepare an authorized recovery; no assets were replaced.'
+      `${state} release is incomplete. Inspect it and prepare an authorized recovery; no assets were replaced.`
     )
   }
 
@@ -93,6 +95,14 @@ if (existing.ok) {
   verifyReleaseAssets(release.assets, local, remote)
 
   console.log('Matching GitHub release and archive payloads verified; no assets replaced.')
+}
+
+const existing = await fetchRelease()
+
+if (existing.ok) {
+  if (!refs) throw new Error('Existing release has no matching tag.')
+
+  await verifyPublishedRelease(existing, 'Existing')
 } else if (existing.status !== 404) {
   throw new Error(
     `Cannot verify GitHub release state (HTTP ${existing.status}).`
@@ -144,6 +154,8 @@ if (existing.status === 404) {
     ], { stdio: 'inherit' }
   )
 }
+
+if (existing.status === 404) await verifyPublishedRelease(await fetchRelease(), 'Published')
 
 const publishedRefs = run('git', [
   'ls-remote',

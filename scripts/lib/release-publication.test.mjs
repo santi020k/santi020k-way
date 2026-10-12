@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const publisher = fileURLToPath(new URL('../publish-release.mjs', import.meta.url))
 const commit = 'a'.repeat(40)
 
-const fixture = async (t, releaseStatus, registryStatus = 404, failedCommand) => {
+const fixture = async (
+  t, releaseStatus, registryStatus = 404, failedCommand,
+  publishedState = { status: 200, incomplete: false }
+) => {
   const root = await mkdtemp(join(tmpdir(), 'way-publication-'))
 
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -25,6 +29,33 @@ const fixture = async (t, releaseStatus, registryStatus = 404, failedCommand) =>
   await mkdir(join(root, 'packages/way'), { recursive: true })
 
   await writeFile(join(root, 'packages/way/package.json'), JSON.stringify({ version: '0.1.0' }))
+
+  const output = join(root, 'dist')
+  const names = ['santi020k-way-codex-0.1.0.tgz', 'santi020k-way-claude-0.1.0.tgz', 'santi020k-way-0.1.0.tgz']
+  const sums = []
+  const assets = []
+
+  await mkdir(output)
+
+  await writeFile(join(root, 'source.txt'), 'checked release source')
+
+  for (const name of names) {
+    const path = join(output, name)
+
+    execFileSync('tar', ['-czf', path, '-C', root, 'source.txt'])
+
+    const content = await readFile(path)
+
+    sums.push(`${createHash('sha256').update(content).digest('hex')}  ${name}`)
+
+    assets.push({ name, id: assets.length + 1, size: content.length })
+  }
+
+  const checksums = `${sums.join('\n')}\n`
+
+  await writeFile(join(output, 'SHA256SUMS'), checksums)
+
+  assets.push({ name: 'SHA256SUMS', id: assets.length + 1, size: Buffer.byteLength(checksums) })
 
   const fake = async (name, content) => writeFile(
     join(bin, name), `#!${process.execPath}\n${content}\n`, { mode: 0o755 }
@@ -54,11 +85,19 @@ writeFileSync(${JSON.stringify(githubMarker)}, 'published');
 `)
 
   await writeFile(preload, `
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+const assets = ${JSON.stringify(assets)};
 globalThis.fetch = async input => {
   const url = String(input);
   if (url.startsWith('https://api.github.com/repos/test/way/releases/tags/'))
-    return Response.json({ assets: [] }, { status: ${releaseStatus} });
+    return existsSync(${JSON.stringify(githubMarker)})
+      ? Response.json({ assets: ${publishedState.incomplete ? '[]' : 'assets'} }, { status: ${publishedState.status} })
+      : Response.json({ assets: [] }, { status: ${releaseStatus} });
+  if (url.startsWith('https://api.github.com/repos/test/way/releases/assets/')) {
+    const asset = assets.find(item => url.endsWith('/' + item.id));
+    if (!asset) throw new Error('Unexpected asset request');
+    return new Response(readFileSync(${JSON.stringify(output)} + '/' + asset.name));
+  }
   if (url.startsWith('https://registry.npmjs.org/'))
     return existsSync(${JSON.stringify(npmMarker)})
       ? Response.json({ gitHead: '${commit}' })
@@ -71,7 +110,7 @@ globalThis.fetch = async input => {
     cwd: root,
     env: {
       ...process.env,
-      PATH: bin,
+      PATH: [bin, process.env.PATH].filter(Boolean).join(delimiter),
       GITHUB_ACTIONS: 'true',
       GITHUB_REF: 'refs/heads/main',
       GITHUB_SHA: commit,
@@ -189,3 +228,21 @@ test('a failed npm command blocks GitHub creation and a retry completes publicat
 
   await access(githubMarker)
 })
+
+for (const [status, diagnostic] of [
+  [200, /Existing release is incomplete|Published release is incomplete/u],
+  [503, /Cannot verify GitHub release state/u]
+]) {
+  test(`first publication verifies uploaded assets before reporting success (HTTP ${status})`, async t => {
+    const { run, githubMarker } = await fixture(t, 404, 404, undefined, { status, incomplete: true })
+    const result = run()
+
+    await access(githubMarker)
+
+    assert.notEqual(result.status, 0)
+
+    assert.match(result.stderr, diagnostic)
+
+    assert.doesNotMatch(result.stdout, /Verified immutable release/u)
+  })
+}
