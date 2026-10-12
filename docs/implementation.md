@@ -26,7 +26,11 @@ provenance, architecture decisions, installation examples, light/dark themes and
 metadata for `https://way.santi020k.com`. No catalog service, database, tracking or credentials are
 needed to run it. Catalog links resolve from each document’s owning source to the corresponding website route,
 so the same Markdown remains navigable in the repository. Documentation templates are served
-as downloads rather than broken repository-relative links.
+as downloads rather than broken repository-relative links. Inline and reference-style Markdown
+links preserve query strings and section fragments. Template paths resolve relative to the owning
+source, including nested documents; external URLs, page anchors and code examples stay unchanged.
+Images must use explicitly managed website public assets or absolute HTTPS URLs. Catalog builds
+do not publish arbitrary repository-relative image files.
 The architecture page traces authoring, catalog validation, and delivery in reading order, then
 explains read-only retrieval versus explicit CLI setup and links to the accepted decisions. Its
 flow stacks on small screens and uses ordinary links without additional client JavaScript.
@@ -110,10 +114,17 @@ repository audit and is independent of Way's completion gate.
 The presentation audit checks source package manifests under `packages/`, excluding installed
 dependencies, build output, caches, Git metadata and fixtures, as the package-policy audit does.
 Generated copies cannot introduce duplicate findings or replace source metadata checks.
-Release-workflow audits parse YAML and inspect each Changesets action's own `with` mapping.
-Every action needs a nonempty `version` or `version-script` command; unrelated action inputs,
-Node runtime settings and commented commands cannot hide a missing command. The development-only
+Release-workflow audits parse YAML and inspect each Changesets action's own inputs and effective
+permissions, environment and concurrency. Every action needs a nonempty `version` or
+`version-script` command and the documented automation token. Publishing actions also need a
+non-cancelling concurrency group and a dispatch retry when triggered by a push. Job permissions
+replace workflow permissions; environment variables inherit with step-level overrides. Comments,
+unrelated jobs and separate workflows cannot supply missing safeguards. Both block and flow YAML
+forms are supported. The development-only
 `yaml` parser handles block and flow mappings without adding runtime dependencies to the CLI.
+The PR-title audit uses the same parser to verify its metadata-only workflow and semantic-title
+action inputs. It refuses checkout, caching, shell steps, skipped validation and ignored failures.
+Its workflow template and Way's own title check both require a lowercase ASCII first letter.
 
 ## Hook and delivery ownership
 
@@ -137,3 +148,6 @@ keeping deployment credentials out of validation jobs. Deployment and release re
 checkout after validation; no untrusted PR artifacts are promoted into production. Production
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
 remain an explicit workflow dispatch because package publication has a separate approval boundary.
+Both initial publication and retries download the published archives and verify asset sizes,
+checksums and file payloads against the checked revision before reporting success. A successful
+upload command or matching tag alone does not establish that the release assets are complete.
