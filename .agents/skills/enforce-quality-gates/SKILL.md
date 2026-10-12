@@ -14,7 +14,7 @@ work, not as successful output.
 2. Inspect the worktree before editing. Preserve unrelated user changes.
 3. Find the repository's canonical lint and type-check commands. Prefer root orchestration commands
    over inventing new ones.
-4. Ensure every direct ESLint command used by `lint*`, `format:js`, or `lint-staged` includes
+4. Ensure every direct ESLint command in package scripts or `lint-staged` includes
    `--max-warnings=0`. Remove `--quiet` because it hides warning debt.
 5. Run autofix when available, inspect the diff, then fix the remaining causes manually.
 6. Fix TypeScript diagnostics at their source. Prefer better types, control flow, and APIs over
@@ -44,4 +44,6 @@ node .agents/skills/enforce-quality-gates/scripts/audit-eslint-commands.mjs .
 ```
 
 The audit checks direct ESLint commands in package scripts and `lint-staged`. It rejects hidden
-warnings and commands without a zero-warning budget.
+warnings and commands without a zero-warning budget. Chained invocations are checked separately;
+quoted options are recognized, and shell comments or flags passed to other commands do not count.
+It reads commands without executing scripts or resolving dynamic shell expressions.

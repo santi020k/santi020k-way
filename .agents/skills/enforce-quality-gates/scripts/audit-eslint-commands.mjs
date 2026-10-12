@@ -42,16 +42,57 @@ const collectPackageFiles = async (directory, packageFiles = []) => {
   return packageFiles
 }
 
-const commandIssues = (command) => {
-  if (typeof command !== 'string' || !/(^|\s)eslint(\s|$)/.test(command)) return []
+// Tokenize direct shell commands without executing them. Quoted separators stay in words.
+const shellCommands = (command) => {
+  const commands = [[]]
+  const pattern = /(#[^\n]*)|((?:[^\s;&|()"'\\]|\\[\s\S]|"(?:\\[\s\S]|[^"\\])*"|'[^']*')+)|([;&|()\n]+)/gu
+
+  for (const match of command.matchAll(pattern)) {
+    if (match[1]) continue
+    if (match[3]) {
+      commands.push([])
+      continue
+    }
+
+    const word = match[2]?.replace(/\\([\s\S])|"((?:\\[\s\S]|[^"\\])*)"|'([^']*)'/gu,
+      (_match, escaped, doubleQuoted, singleQuoted) => {
+        if (escaped !== undefined) return escaped === '\n' ? '' : escaped
+        if (singleQuoted !== undefined) return singleQuoted
+        return doubleQuoted.replace(/\\(["\\$`\n])/gu, (_escape, character) => character === '\n' ? '' : character)
+      })
+
+    if (word) commands.at(-1).push(word)
+  }
+
+  return commands
+}
+
+const invocationIssues = (words) => {
+  if (words[0] === 'echo' || words[0] === 'printf') return []
+
+  const executable = words.findIndex(word => /^(?:.*[/\\])?eslint(?:\.cmd|\.js)?$/u.test(word))
+  if (executable === -1) return []
+
+  let budget
+  let quiet = false
+
+  for (let index = executable + 1; index < words.length; index++) {
+    const argument = words[index]
+    if (argument === '--') break
+    if (argument === '--quiet' || argument === '--quiet=true') quiet = true
+    if (argument === '--max-warnings') budget = words[++index]
+    else if (argument.startsWith('--max-warnings=')) budget = argument.slice('--max-warnings='.length)
+  }
 
   const issues = []
-  if (/(^|\s)--quiet(\s|$)/.test(command)) issues.push('uses --quiet')
-  if (!/(^|\s)--max-warnings(?:=|\s+)0(\s|$)/.test(command)) {
-    issues.push('missing --max-warnings=0')
-  }
+  if (quiet) issues.push('uses --quiet')
+  if (budget !== '0') issues.push('missing --max-warnings=0')
   return issues
 }
+
+const commandIssues = (command) => typeof command === 'string'
+  ? [...new Set(shellCommands(command).flatMap(invocationIssues))]
+  : []
 
 const lintStagedCommands = (lintStaged = {}) =>
   Object.entries(lintStaged).flatMap(([pattern, value]) =>
@@ -71,7 +112,6 @@ export const auditRepository = async (repositoryDirectory) => {
   for (const packageFile of packageFiles) {
     const packageJson = JSON.parse(await readFile(packageFile, 'utf8'))
     const scriptCommands = Object.entries(packageJson.scripts ?? {})
-      .filter(([scriptName]) => scriptName.startsWith('lint') || scriptName === 'format:js')
       .map(([scriptName, command]) => ({ location: `script ${scriptName}`, command }))
     const commands = [...scriptCommands, ...lintStagedCommands(packageJson['lint-staged'])]
 
