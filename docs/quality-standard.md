@@ -41,6 +41,10 @@ pnpm run check
 
 The audit discovers sibling Git repositories, checks their `AGENTS.md` quality policy, and verifies
 that direct ESLint commands do not hide or tolerate warnings.
+Every package script is inspected, including `check`, `format` and hooks. Each direct ESLint
+invocation needs its own zero-warning budget; quoted flags are recognized, while shell comments,
+other commands and file arguments after `--` cannot supply options. The audit is static and does
+not execute scripts or resolve dynamic shell expressions.
 
 ## Future usage, the santi020k way
 

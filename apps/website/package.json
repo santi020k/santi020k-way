@@ -16,6 +16,7 @@
     "dev": "node ../../scripts/build-website-sources.mjs && astro dev --host 127.0.0.1 --port 4328",
     "build": "node ../../scripts/build-website-sources.mjs && astro build",
     "typecheck": "astro check --minimumFailingSeverity warning",
+    "test": "node --test test/*.test.ts",
     "preview": "astro preview --host 127.0.0.1 --port 4328"
   },
   "dependencies": {

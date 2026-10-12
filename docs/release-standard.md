@@ -76,6 +76,19 @@ token, so `CHANGESETS_TOKEN` is optional rather than a deployment requirement.
 
 Never place the token value in workflow files, logs, examples, or local configuration.
 
+The sibling audit checks the effective configuration of each Changesets action separately.
+Job-level permissions replace the workflow permission mapping, while environment variables inherit
+from the workflow and job unless overridden by the step. Publishing concurrency must have a group
+and must not cancel an active release at either workflow or job level. YAML comments and settings
+on unrelated steps, jobs or workflows do not satisfy these safeguards. The optional
+`CHANGESETS_TOKEN` fallback is accepted when no dedicated token name is documented.
+The audit recognizes `publish` and `publish-script`, and accepts the `github-token` input. It
+preserves v1's environment-token precedence and checks v2's input-token precedence and refusal of
+conflicting environment tokens. Whitespace around the fallback operator and bracket notation for
+the secret name do not affect matching.
+Known v1 tags require `version`; known v2 tags require `version-script`. A command input that the
+selected action version ignores cannot satisfy the explicit version-command safeguard.
+
 ### Retry behavior
 
 A failed publish must be safe to rerun. Publication commands should query the destination first or

@@ -32,7 +32,7 @@ jobs:
             build
             revert
           requireScope: false
-          subjectPattern: ^(?![A-Z]).+$
+          subjectPattern: ^[a-z].*$
           subjectPatternError: >
             The subject must start with a lowercase letter.
             Example: "feat: add repository-aware prompts"

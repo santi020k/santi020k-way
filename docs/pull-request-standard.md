@@ -31,3 +31,15 @@ pnpm run check
 
 Repositories may opt out when their local `AGENTS.md` documents a stronger constraint. The audit
 contains the matching named exception and reason so exclusions stay deliberate and reviewable.
+
+The audit parses YAML and checks the canonical semantic-title action configuration: all six
+events above, the allowed types, optional scopes, a lowercase ASCII first letter, and the
+`autorelease: pending` exemption. Equivalent block and flow YAML formatting is accepted.
+Validation must run unconditionally and its failures must remain blocking. Checkout, cache, shell
+steps, job containers, services and unrelated actions are rejected in this metadata-only workflow.
+Trigger filters cannot omit validation for selected branches or paths. Custom validators and
+conditional workflows require review and a documented exception; matching words in comments or
+unrelated configuration never establish readiness.
+The effective job permissions must grant only pull-request read and status write access; other
+permissions can be explicitly `none`. The action uses the built-in GitHub token expression,
+inherited from workflow or job environment settings or supplied at the step.

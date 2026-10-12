@@ -89,8 +89,16 @@ test('all catalog entries and their local links resolve', async ({ page, request
 
     expect(response.status()).toBe(200)
 
-    const local = await page.locator('main a[href]').evaluateAll(links => links.map(link => link.getAttribute('href')).filter((href): href is string => href?.startsWith('/') === true))
+    const local = await page.locator('main a[href]').evaluateAll(links => links.flatMap(link => {
+      const href = link.getAttribute('href')
 
-    for (const href of local) expect((await request.get(href)).status(), href).toBe(200)
+      if (!href) return []
+
+      const url = new URL(href, location.href)
+
+      return url.origin === location.origin ? [`${url.pathname}${url.search}`] : []
+    }))
+
+    for (const href of new Set(local)) expect((await request.get(href)).status(), href).toBe(200)
   }
 })
