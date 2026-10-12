@@ -9,6 +9,9 @@ deployment on 2026-10-12. npm publication remains disabled until its publisher i
 
 ## Contents
 
+- Prevent automatic hook installation from claiming an enclosing repository when a source archive
+  is extracted inside it. Explicit hook installation now requires the Git worktree root.
+
 - Keep presentation audits focused on source packages by excluding dependencies, generated output,
   caches and fixtures while retaining failures for incomplete source metadata.
 
