@@ -39,6 +39,11 @@ for (const command of [
   'eslint . --max-warnings=0 && pnpm exec eslint scripts --max-warnings=0',
   'eslint . --max-warnings=0 && echo --quiet',
   'eslint . --max-warnings=0 # --quiet',
+  'eslint . 2>&1 --max-warnings=0',
+  'eslint . > --quiet --max-warnings=0',
+  'eslint $(find . -name "*.js") --max-warnings=0',
+  'eslint $(printf "%s" "$(find src -name \'*.js\')") --max-warnings=0',
+  'eslint `find src -name "*.js"` --max-warnings=0',
   'echo eslint --quiet',
   'eslint . --max-warnings=0 -- --quiet',
   'eslint . --max-warnings=0 \\\n  --fix'
@@ -51,7 +56,12 @@ for (const command of [
 for (const command of [
   'eslint \'.\' \'--quiet\' \'--max-warnings=0\'',
   'pnpm exec eslint . --quiet=true --max-warnings=0',
-  './node_modules/.bin/eslint . --quiet --max-warnings=0'
+  './node_modules/.bin/eslint . --quiet --max-warnings=0',
+  'eslint . --max-warnings=0 2>&1 --quiet',
+  'eslint . --max-warnings=0 &> result.log --quiet',
+  'eslint . --max-warnings=0 > result.log --quiet',
+  'eslint . --max-warnings=0 $(find src) --quiet',
+  'eslint . --max-warnings=0 `find src` --quiet'
 ]) {
   test(`ESLint rejects quoted or wrapped quiet options: ${command}`, async t => {
     const findings = await auditCommand(t, command)

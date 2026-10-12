@@ -46,4 +46,7 @@ node .agents/skills/enforce-quality-gates/scripts/audit-eslint-commands.mjs .
 The audit checks direct ESLint commands in package scripts and `lint-staged`. It rejects hidden
 warnings and commands without a zero-warning budget. Chained invocations are checked separately;
 quoted options are recognized, and shell comments or flags passed to other commands do not count.
-It reads commands without executing scripts or resolving dynamic shell expressions.
+Redirections and command substitutions preserve the surrounding invocation's literal options.
+The audit never executes scripts or resolves substitutions. Commands hidden in substitutions,
+quoted runner arguments (such as `concurrently "eslint ..."`), variables, or external shell files
+require separate review; this is a direct-command check, not a complete shell interpreter.
