@@ -2,8 +2,7 @@ import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { parse } from 'yaml'
-
+import { getChangesetsIssues } from './lib/changesets-audit.mjs'
 import { classifyReleaseFamilies } from './lib/release-families.mjs'
 
 const projectDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -50,84 +49,6 @@ const getDocumentedGitHubToken = async repositoryDirectory => {
   const tokenNames = ['CHANGESETS_TOKEN', 'GH_TOKEN', 'PA_TOKEN']
 
   return tokenNames.find(tokenName => environmentExample.includes(`${tokenName}=`))
-}
-
-/** @param {unknown} value @returns {value is Record<string, unknown>} */
-const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-
-const changesetsSteps = workflow => {
-  /** @type {unknown} */
-  let document
-
-  try {
-    document = parse(workflow.content, { maxAliasCount: 100 })
-  } catch {
-    throw new Error(`Cannot audit invalid workflow YAML: ${workflow.path}`)
-  }
-
-  if (!isRecord(document) || !isRecord(document.jobs)) return []
-
-  return Object.values(document.jobs).flatMap(job => {
-    if (!isRecord(job) || !Array.isArray(job.steps)) return []
-
-    return job.steps.filter(step => isRecord(step) &&
-      typeof step.uses === 'string' && step.uses.startsWith('changesets/action@'))
-  })
-}
-
-const getChangesetsIssues = (workflows, documentedGitHubToken) => {
-  const changesetsWorkflows = workflows.map(workflow => ({
-    ...workflow,
-    steps: changesetsSteps(workflow)
-  })).filter(workflow => workflow.steps.length > 0)
-
-  if (changesetsWorkflows.length === 0) return []
-
-  const expectedToken = documentedGitHubToken ?
-    `secrets.${documentedGitHubToken} || github.token` :
-    'GITHUB_TOKEN: ${{ github.token }}'
-
-  const combinedChangesetsWorkflows = changesetsWorkflows
-    .map(workflow => workflow.content)
-    .join('\n')
-
-  const publishingWorkflows = changesetsWorkflows.filter(workflow => workflow.content.includes('publish:'))
-  const issues = []
-
-  if (!combinedChangesetsWorkflows.includes('pull-requests: write')) {
-    issues.push('release PR permission')
-  }
-
-  if (changesetsWorkflows.some(workflow => workflow.steps.some(step => {
-    if (!isRecord(step) || !isRecord(step.with)) return true
-
-    return !['version', 'version-script'].some(key => {
-      const command = step.with[key]
-
-      return typeof command === 'string' && command.trim().length > 0
-    })
-  }))) {
-    issues.push('version command')
-  }
-
-  if (!combinedChangesetsWorkflows.includes(expectedToken)) {
-    issues.push('documented automation token')
-  }
-
-  for (const publishingWorkflow of publishingWorkflows) {
-    if (!publishingWorkflow.content.includes('cancel-in-progress: false')) {
-      issues.push('non-cancelling publish concurrency')
-    }
-
-    if (
-      /\bpush:\s*\n/.test(publishingWorkflow.content) &&
-      !publishingWorkflow.content.includes('workflow_dispatch')
-    ) {
-      issues.push('manual publish retry')
-    }
-  }
-
-  return [...new Set(issues)]
 }
 
 const directoryEntries = await readdir(projectsDirectory, {

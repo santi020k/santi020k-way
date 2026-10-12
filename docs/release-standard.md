@@ -76,6 +76,13 @@ token, so `CHANGESETS_TOKEN` is optional rather than a deployment requirement.
 
 Never place the token value in workflow files, logs, examples, or local configuration.
 
+The sibling audit checks the effective configuration of each Changesets action separately.
+Job-level permissions replace the workflow permission mapping, while environment variables inherit
+from the workflow and job unless overridden by the step. Publishing concurrency must have a group
+and must not cancel an active release at either workflow or job level. YAML comments and settings
+on unrelated steps, jobs or workflows do not satisfy these safeguards. The optional
+`CHANGESETS_TOKEN` fallback is accepted when no dedicated token name is documented.
+
 ### Retry behavior
 
 A failed publish must be safe to rerun. Publication commands should query the destination first or
