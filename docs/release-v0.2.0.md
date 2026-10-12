@@ -9,6 +9,9 @@ deployment on 2026-10-12. npm publication remains disabled until its publisher i
 
 ## Contents
 
+- Keep presentation audits focused on source packages by excluding dependencies, generated output,
+  caches and fixtures while retaining failures for incomplete source metadata.
+
 - Protect private receipt content in rollback errors and reject special or incorrectly sized reference files before reading them, preventing blocked installers. Share receipt validation with backup discovery and hash current instructions once per listing.
 
 - Remove references to the retired Difftale project from maintained guidance and the sibling inventory.
