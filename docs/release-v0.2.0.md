@@ -9,6 +9,8 @@ deployment on 2026-10-12. npm publication remains disabled until its publisher i
 
 ## Contents
 
+- Protect private receipt content in rollback errors and reject special or incorrectly sized reference files before reading them, preventing blocked installers. Share receipt validation with backup discovery and hash current instructions once per listing.
+
 - Remove references to the retired Difftale project from maintained guidance and the sibling inventory.
 - Add read-only `way backups <codex|claude>` to discover private receipt IDs, creation times and
   current rollback availability. Listing validates receipts without returning saved instruction text

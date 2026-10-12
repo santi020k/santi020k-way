@@ -4,6 +4,8 @@
 
 ### Minor Changes
 
+- Keep malformed rollback receipt contents out of error output. Share receipt validation with backup discovery, hash current instructions once per listing, and reject non-regular or incorrectly sized immutable references before reading them.
+
 - Remove references to the retired Difftale project from the shared package guidance and repository inventory.
 
 - Add read-only `way backups <codex|claude>` to discover saved rollback IDs, timestamps, and current rollback availability without exposing private instruction content. Listing uses the same strict receipt validation as rollback and preserves later personal edits.
