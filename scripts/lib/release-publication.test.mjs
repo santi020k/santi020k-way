@@ -57,6 +57,36 @@ const fixture = async (
 
   assets.push({ name: 'SHA256SUMS', id: assets.length + 1, size: Buffer.byteLength(checksums) })
 
+  const remote = join(root, 'remote')
+
+  await mkdir(remote)
+
+  for (const asset of assets) await writeFile(join(remote, asset.name), await readFile(join(output, asset.name)))
+
+  if (publishedState.corruption === 'size') assets[0].size++
+
+  if (publishedState.corruption === 'checksum') {
+    const content = await readFile(join(remote, names[0]))
+
+    content[20] ^= 1
+
+    await writeFile(join(remote, names[0]), content)
+  }
+
+  if (publishedState.corruption === 'payload') {
+    await writeFile(join(root, 'source.txt'), 'different release source')
+
+    execFileSync('tar', ['-czf', join(remote, names[0]), '-C', root, 'source.txt'])
+
+    const content = await readFile(join(remote, names[0]))
+
+    assets[0].size = content.length
+
+    sums[0] = `${createHash('sha256').update(content).digest('hex')}  ${names[0]}`
+
+    await writeFile(join(remote, 'SHA256SUMS'), `${sums.join('\n')}\n`)
+  }
+
   const fake = async (name, content) => writeFile(
     join(bin, name), `#!${process.execPath}\n${content}\n`, { mode: 0o755 }
   )
@@ -96,7 +126,7 @@ globalThis.fetch = async input => {
   if (url.startsWith('https://api.github.com/repos/test/way/releases/assets/')) {
     const asset = assets.find(item => url.endsWith('/' + item.id));
     if (!asset) throw new Error('Unexpected asset request');
-    return new Response(readFileSync(${JSON.stringify(output)} + '/' + asset.name));
+    return new Response(readFileSync(${JSON.stringify(remote)} + '/' + asset.name));
   }
   if (url.startsWith('https://registry.npmjs.org/'))
     return existsSync(${JSON.stringify(npmMarker)})
@@ -230,11 +260,30 @@ test('a failed npm command blocks GitHub creation and a retry completes publicat
 })
 
 for (const [status, diagnostic] of [
-  [200, /Existing release is incomplete|Published release is incomplete/u],
+  [200, /Published release is incomplete/u],
   [503, /Cannot verify GitHub release state/u]
 ]) {
   test(`first publication verifies uploaded assets before reporting success (HTTP ${status})`, async t => {
     const { run, githubMarker } = await fixture(t, 404, 404, undefined, { status, incomplete: true })
+    const result = run()
+
+    await access(githubMarker)
+
+    assert.notEqual(result.status, 0)
+
+    assert.match(result.stderr, diagnostic)
+
+    assert.doesNotMatch(result.stdout, /Verified immutable release/u)
+  })
+}
+
+for (const [corruption, diagnostic] of [
+  ['size', /Remote release asset size mismatch/u],
+  ['checksum', /Remote release checksum mismatch/u],
+  ['payload', /Remote release payload differs from the checked revision/u]
+]) {
+  test(`first publication rejects a remote ${corruption} mismatch`, async t => {
+    const { run, githubMarker } = await fixture(t, 404, 404, undefined, { status: 200, corruption })
     const result = run()
 
     await access(githubMarker)
