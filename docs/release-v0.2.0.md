@@ -9,6 +9,9 @@ deployment on 2026-10-12. npm publication remains disabled until its publisher i
 
 ## Contents
 
+- Require an actual version-command key in Changesets workflow audits; `node-version:` settings
+  and commented-out commands no longer produce a false pass.
+
 - Prevent automatic hook installation from claiming an enclosing repository when a source archive
   is extracted inside it. Explicit hook installation now requires the Git worktree root.
 
