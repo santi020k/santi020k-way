@@ -25,7 +25,9 @@ const hasPullRequestPermission = (workflow, job) => {
 }
 
 const tokenExpression = token => typeof token === 'string' ?
-  token.trim().match(/^\$\{\{\s*([^}]+?)\s*\}\}$/u)?.[1]?.trim().replace(/\s*\|\|\s*/gu, ' || ') :
+  token.trim().match(/^\$\{\{\s*([^}]+?)\s*\}\}$/u)?.[1]?.trim()
+    .replace(/secrets\[['"]([A-Za-z_][A-Za-z0-9_]*)['"]\]/gu, 'secrets.$1')
+    .replace(/\s*\|\|\s*/gu, ' || ') :
   undefined
 
 const isModernAction = step => {
@@ -40,7 +42,7 @@ const isModernAction = step => {
 const hasAutomationToken = (workflow, job, step, documentedToken, modern) => {
   const environment = { ...mapping(workflow.env), ...mapping(job.env), ...mapping(step.env) }
   const inputs = mapping(step.with)
-  const token = modern ? inputs['github-token'] ?? '${{ github.token }}' : environment.GITHUB_TOKEN ?? inputs['github-token']
+  const token = modern ? inputs['github-token'] ?? '${{ github.token }}' : environment.GITHUB_TOKEN || inputs['github-token']
   const expression = tokenExpression(token)
 
   // V2 takes the input and refuses a conflicting legacy environment token.

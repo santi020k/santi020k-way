@@ -180,6 +180,8 @@ test('separate workflows cannot supply a missing action safeguard', async t => {
 
 for (const [name, workflow] of [
   ['optional default token', validWorkflow.replace('github.token', 'secrets.CHANGESETS_TOKEN || github.token')],
+  ['bracket-notation token', validWorkflow.replace('github.token', 'secrets[\'CHANGESETS_TOKEN\'] || github.token')],
+  ['empty legacy token with input fallback', validWorkflow.replace('GITHUB_TOKEN: ${{ github.token }}', 'GITHUB_TOKEN: ""').replace('        with:', '        with:\n          github-token: ${{ github.token }}')],
   ['inherited token', validWorkflow.replace('        env:\n          GITHUB_TOKEN: ${{ github.token }}', '').replace('permissions:', 'env: { GITHUB_TOKEN: "${{ github.token }}" }\npermissions:')],
   ['job permission and concurrency', validWorkflow.replace('permissions:\n  pull-requests: write\nconcurrency:\n  group: release\n  cancel-in-progress: false\n', '').replace('    runs-on:', '    permissions: { pull-requests: write }\n    concurrency: { group: release, cancel-in-progress: false }\n    runs-on:')],
   ['default non-cancelling concurrency', validWorkflow.replace('  cancel-in-progress: false\n', '')],

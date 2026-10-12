@@ -84,7 +84,8 @@ on unrelated steps, jobs or workflows do not satisfy these safeguards. The optio
 `CHANGESETS_TOKEN` fallback is accepted when no dedicated token name is documented.
 The audit recognizes `publish` and `publish-script`, and accepts the `github-token` input. It
 preserves v1's environment-token precedence and checks v2's input-token precedence and refusal of
-conflicting environment tokens. Whitespace around the fallback operator does not affect matching.
+conflicting environment tokens. Whitespace around the fallback operator and bracket notation for
+the secret name do not affect matching.
 Known v1 tags require `version`; known v2 tags require `version-script`. A command input that the
 selected action version ignores cannot satisfy the explicit version-command safeguard.
 
