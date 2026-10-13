@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import {
-  chmod,
   lstat,
   mkdir,
   open,
@@ -236,20 +235,30 @@ const atomicWrite = async (
   await ensureSafePath(path)
 
   const temp = join(dirname(path), `.way-${randomUUID()}.tmp`)
+  const file = await open(temp, 'wx', mode)
+  let committed = false
 
   try {
-    await writeFile(temp, text, { flag: 'wx', mode })
+    try {
+      await file.writeFile(text)
 
-    // Creation applies the process umask; replacement must retain the original mode.
-    await chmod(temp, mode)
+      // Creation applies the process umask; replacement must retain the original mode.
+      await file.chmod(mode)
+    } finally {
+      await file.close()
+    }
 
     await ensureSafePath(path)
 
     await rename(temp, path)
+
+    committed = true
   } finally {
-    await unlink(temp).catch((error: unknown) => {
-      if (!missing(error)) throw error
-    })
+    // After rename the temporary path no longer belongs to this operation.
+    if (!committed)
+      await unlink(temp).catch((error: unknown) => {
+        if (!missing(error)) throw error
+      })
   }
 }
 
@@ -337,19 +346,40 @@ export const applySetup = async (
     createdAt: new Date().toISOString()
   }
 
-  await writeFile(join(backups, `${id}.json`), JSON.stringify(receipt), {
-    flag: 'wx',
-    mode: 0o600
-  })
+  const receiptPath = join(backups, `${id}.json`)
+  const file = await open(receiptPath, 'wx', 0o600)
 
-  const current = await readTarget(plan.target)
+  try {
+    try {
+      await file.writeFile(JSON.stringify(receipt))
+    } finally {
+      await file.close()
+    }
 
-  if (current.content !== plan.before)
-    throw new Error(
-      'Instructions changed during setup. No target write was performed; review the new preview.'
-    )
+    const current = await readTarget(plan.target)
 
-  await atomicWrite(plan.target, plan.after ?? '', plan.mode)
+    if (current.content !== plan.before)
+      throw new Error(
+        'Instructions changed during setup. No target write was performed; review the new preview.'
+      )
+
+    await atomicWrite(plan.target, plan.after ?? '', plan.mode)
+  } catch (error) {
+    // atomicWrite cannot throw after committing the target. Keep crash recovery receipts,
+    // but remove this operation's receipt when its instruction write never happened.
+    try {
+      await unlink(receiptPath)
+    } catch (cleanupError) {
+      if (!missing(cleanupError)) {
+        const message = `Setup did not replace instructions, but backup ${id} could not be removed. ` +
+          'Inspect its private receipt before retrying.'
+
+        throw new AggregateError([error, cleanupError], message, { cause: cleanupError })
+      }
+    }
+
+    throw error
+  }
 
   return { changed: true, backup: id }
 })
