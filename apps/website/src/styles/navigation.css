@@ -290,7 +290,8 @@ html:has(.mobile-navigation[open]) {
   text-transform: uppercase;
 }
 .footer-links a,
-.footer-bottom a {
+.footer-bottom a,
+.footer-information a {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -438,4 +439,16 @@ html:has(.mobile-navigation[open]) {
   .mobile-navigation[open] {
     animation: none;
   }
+}
+
+.footer-information {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  padding-bottom: 1rem;
+}
+.footer-information a:hover {
+  color: var(--site-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
 }

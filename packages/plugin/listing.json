@@ -1,0 +1,24 @@
+{
+  "displayName": "The santi020k Way",
+  "shortDescription": "Shared engineering standards",
+  "longDescription": "Find versioned engineering, design, architecture, and release guidance for Santiago-owned projects. Search the public catalog, read standards with source provenance, and use focused build, review, and release skills. Project-specific instructions and explicit user decisions keep their scope. Catalog tools are read-only; they do not inspect your files or perform deployments.",
+  "developerName": "Santiago Molina",
+  "category": "Developer Tools",
+  "capabilities": [
+    "Search engineering standards",
+    "Read versioned guidance",
+    "Apply build, review, and release workflows"
+  ],
+  "websiteURL": "https://way.santi020k.com",
+  "supportURL": "https://way.santi020k.com/support/",
+  "privacyPolicyURL": "https://way.santi020k.com/privacy/",
+  "termsOfServiceURL": "https://way.santi020k.com/terms/",
+  "defaultPrompt": [
+    "Find the Way design guidance for this project.",
+    "Review this change against the Way quality standards.",
+    "Explain the Way release checks before publishing a package."
+  ],
+  "brandColor": "#5a0fdb",
+  "composerIcon": "./assets/way.svg",
+  "logo": "./assets/way.svg"
+}

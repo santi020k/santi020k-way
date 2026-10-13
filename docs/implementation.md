@@ -23,8 +23,9 @@ manifests, host adapters, skills, and bundled MCP runtimes. The Claude adapter e
 
 `apps/website` renders the same catalog with Astro, Lumen, and Theme. It includes search, source
 provenance, architecture decisions, installation examples, light/dark themes and canonical
-metadata for `https://way.santi020k.com`. No catalog service, database, tracking or credentials are
-needed to run it. Catalog links resolve from each document’s owning source to the corresponding website route,
+metadata for `https://way.santi020k.com`. Its static pages need no database, tracking or credentials;
+the v1 Worker also serves the read-only catalog described below.
+Catalog links resolve from each document’s owning source to the corresponding website route,
 so the same Markdown remains navigable in the repository. Documentation templates are served
 as downloads rather than broken repository-relative links. Inline and reference-style Markdown
 links preserve query strings and section fragments. Template paths resolve relative to the owning
@@ -175,5 +176,15 @@ The publisher requires merged main, a matching published version tag, a stable G
 and existing branch ownership metadata. It rejects version regressions and different commits for
 the same version, preserves history, verifies the complete generated Git tree on retry, and never force-updates a racing branch. Failed publication
 is retried through the release workflow; runtime credentials and agent homes are never copied.
-The remote editions remain submission candidates until their listing metadata, ZIP artifacts,
-publisher verification, demo, and public endpoint acceptance are complete; see the v1 plan.
+`packages/plugin/listing.json` and `review-cases.json` own the shared listing metadata and reviewer
+scenarios. The builder copies the website SVG mark into every edition and keeps portable and Codex
+compatibility metadata aligned. Artifact checks verify listing fields, scenario counts, safe asset
+references, square icon dimensions, and generated policy routes. SDK tests exercise the scenarios'
+tool contracts; host prompt behavior still requires an actual native-host walkthrough.
+The website's support, privacy, and terms pages share its existing document layout and expose
+their navigation in the footer. Their browser tests cover accessibility, links, mobile layout,
+and increased text size. These pages describe public catalog requests and provider processing
+without claiming that a host's conversation is private or that the hosted service has an SLA.
+The remote editions remain submission candidates until immutable artifacts, publisher verification,
+demo, and public endpoint acceptance are complete. See [submission evidence](./plugin-submission.md)
+and the v1 plan for the remaining release and host-review boundaries.

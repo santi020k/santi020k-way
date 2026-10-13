@@ -6,3 +6,9 @@ export const navigation = [
 ]
 
 export const isCurrentRoute = (path: string, href: string): boolean => href === '/' ? path === href : path === href || path.startsWith(href)
+
+export const informationNavigation = [
+  { href: '/support/', label: 'Support' },
+  { href: '/privacy/', label: 'Privacy' },
+  { href: '/terms/', label: 'Terms of use' }
+]

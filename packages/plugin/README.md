@@ -13,6 +13,11 @@ The plugin does not change global instructions, runtime settings, permissions, o
 Instruction setup is a separate CLI operation with preview and rollback. Do not send private code,
 secrets, or personal information in catalog queries. The tools return public guidance only.
 
-Read the guides at https://way.santi020k.com. Report reproducible problems through
-https://github.com/santi020k/santi020k-way/issues without including private information.
+Read the [guides](https://way.santi020k.com) and [support instructions](https://way.santi020k.com/support/).
+The [privacy notice](https://way.santi020k.com/privacy/) explains hosted request processing and
+local browser storage. The [terms of use](https://way.santi020k.com/terms/) explain service and
+guidance boundaries. These v1 pages become public with the v1 website deployment.
+Report reproducible problems through https://github.com/santi020k/santi020k-way/issues without
+including private information. Generated remote packages are submission candidates; directory
+acceptance and publisher verification are separate from a local build or GitHub release.
 Source code and bundled guidance are licensed under MIT. Author: [Santiago Molina](https://santi020k.com).

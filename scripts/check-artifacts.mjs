@@ -8,9 +8,48 @@ import { fileURLToPath } from 'node:url'
 import { readCatalog } from '../packages/way/dist/catalog.js'
 import { exerciseServer } from '../packages/way/test-support/mcp.ts'
 
+import { validatePluginListing } from './lib/plugin-listing.mjs'
+
 const root = fileURLToPath(new URL('../', import.meta.url))
 const catalog = readCatalog()
 const pkg = JSON.parse(await readFile(join(root, 'packages/way/package.json'), 'utf8'))
+const listingSource = JSON.parse(await readFile(join(root, 'packages/plugin/listing.json'), 'utf8'))
+const reviewCases = JSON.parse(await readFile(join(root, 'packages/plugin/review-cases.json'), 'utf8'))
+
+validatePluginListing(listingSource, reviewCases)
+
+const checkListing = async (plugin, manifest, remote) => {
+  const extension = manifest.extensions['com.openai']
+
+  assert.deepEqual(extension.interface, listingSource)
+
+  if (remote) assert.deepEqual(extension.review.test_cases, reviewCases)
+  else assert.equal(extension.review, undefined)
+
+  for (const key of ['composerIcon', 'logo']) {
+    const file = await readFile(join(plugin, listingSource[key]))
+
+    assert.ok(file.byteLength <= 5 * 1024 * 1024)
+
+    assert.deepEqual(file, await readFile(join(root, 'apps/website/public/favicon.svg')))
+
+    const viewBox = file.toString('utf8').match(/viewBox="([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)"/u)
+
+    assert.ok(viewBox, 'Brand SVG needs numeric dimensions.')
+
+    assert.ok(Number(viewBox[3]) >= 48 && Number(viewBox[3]) === Number(viewBox[4]), 'Brand SVG must be square and at least 48 pixels.')
+  }
+
+  for (const key of ['supportURL', 'privacyPolicyURL', 'termsOfServiceURL']) {
+    const url = new URL(listingSource[key])
+
+    assert.equal(url.origin, 'https://way.santi020k.com')
+
+    const page = await readFile(join(root, 'apps/website/dist', url.pathname, 'index.html'), 'utf8')
+
+    assert.ok(page.includes(`<link rel="canonical" href="${url.href}">`), `Missing public listing page: ${key}`)
+  }
+}
 
 assert.equal(catalog.version, pkg.version)
 
@@ -63,9 +102,13 @@ try {
 
     assert.equal(manifest.name, 'santi020k-way')
 
+    await checkListing(plugin, manifest, false)
+
     const hostManifest = JSON.parse(await readFile(join(plugin, `.${host}-plugin/plugin.json`), 'utf8'))
 
     assert.equal(hostManifest.skills, './skills/')
+
+    if (host === 'codex') assert.deepEqual(hostManifest.interface, manifest.extensions['com.openai'].interface)
 
     if (host === 'codex') {
       for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName', 'category']) {
@@ -110,6 +153,8 @@ try {
     const adapter = JSON.parse(await readFile(join(plugin, '.mcp.json'), 'utf8'))
 
     assert.equal(manifest.version, catalog.version)
+
+    await checkListing(plugin, manifest, true)
 
     assert.equal(manifest.skills, './skills/')
 

@@ -16,11 +16,20 @@ This branch is a development candidate; it does not make v1 or its remote endpoi
 - Generate a combined Codex/Claude marketplace and publish its owned branch through the release workflow.
 - Verify the HTTP contract with the actual SDK client, the Worker bundle, and release gates.
 
+## Local submission readiness
+
+The generated editions now share validated listing metadata, bundled icons, and public support,
+privacy, and terms pages. Remote manifests include five positive and three negative review cases;
+SDK regression coverage verifies their catalog responses and read-only boundary. The policies and
+listing URLs are local candidate output until the v1 website is deployed. Native-host prompt
+acceptance, the recording, account verification, and directory review remain separate gates.
+See [plugin submission evidence](./plugin-submission.md) for the walkthrough and source ownership.
+
 ## Remaining v1 release gates
 
 - Exercise the automated Git marketplace publication from an authorized merged release and verify native installation from GitHub.
 - Add immutable directory submission ZIP artifacts and verify their contents on publication/recovery.
-- Supply accurate public privacy, terms, and support URLs and required listing icons and test cases.
+- Verify the generated listing and policy URLs against the deployed public service.
 - Validate the deployed HTTPS endpoint and both native host installation flows.
 - Record the directory demo, verify the publisher identity, and submit through the host portals.
   Directory acceptance is controlled by OpenAI and Anthropic; a working marketplace is separate evidence.

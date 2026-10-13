@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import { build } from 'esbuild'
 
+import { validatePluginListing } from './lib/plugin-listing.mjs'
+
 const root = new URL('../', import.meta.url)
 
 const pkg = JSON.parse(
@@ -12,6 +14,11 @@ const pkg = JSON.parse(
 const catalog = JSON.parse(
   await readFile(new URL('packages/way/dist/data/catalog.json', root), 'utf8')
 )
+
+const interfaceMetadata = JSON.parse(await readFile(new URL('packages/plugin/listing.json', root), 'utf8'))
+const reviewCases = JSON.parse(await readFile(new URL('packages/plugin/review-cases.json', root), 'utf8'))
+
+validatePluginListing(interfaceMetadata, reviewCases)
 
 const output = new URL('packages/plugin/dist/', root)
 
@@ -41,22 +48,21 @@ for (const edition of ['codex', 'claude', 'codex-remote', 'claude-remote']) {
     license: 'MIT'
   }
 
-  const interfaceMetadata = {
-    displayName: 'The santi020k Way',
-    shortDescription: 'Shared engineering standards',
-    longDescription: pkg.description,
-    developerName: 'Santiago Molina',
-    category: 'Developer Tools',
-    capabilities: ['Read engineering standards', 'Apply reusable workflows'],
-    websiteURL: pkg.homepage,
-    defaultPrompt: ['Use the santi020k Way to review this repository and recommend applicable standards.']
-  }
+  const submissionMetadata = remote ?
+    {
+      review: { ['test_cases']: reviewCases, commerce: false },
+      publication: {
+        ['release_notes']: `Way ${pkg.version}: read-only catalog search and retrieval with source provenance, ` +
+          'plus build, review, and release skills.'
+      }
+    } :
+    {}
 
   await json(new URL('plugin.json', plugin), {
     $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
     ...metadata,
     skills: './skills/',
-    ...(host === 'codex' ? { extensions: { 'com.openai': { interface: interfaceMetadata } } } : {})
+    extensions: { 'com.openai': { interface: interfaceMetadata, ...submissionMetadata } }
   })
 
   await json(new URL('mcp.json', plugin), {
@@ -104,7 +110,7 @@ for (const edition of ['codex', 'claude', 'codex-remote', 'claude-remote']) {
       skills: './skills/',
       mcpServers: './.mcp.json',
       ...(host === 'codex' ?
-        { interface: interfaceMetadata } :
+        { interface: interfaceMetadata, extensions: { 'com.openai': submissionMetadata } } :
         {})
     }
   )
@@ -150,6 +156,10 @@ for (const edition of ['codex', 'claude', 'codex-remote', 'claude-remote']) {
         new URL(`references/${entry.id}.md`, folder), entry.content
       )
   }
+
+  await mkdir(new URL('assets/', plugin), { recursive: true })
+
+  await cp(new URL('apps/website/public/favicon.svg', root), new URL('assets/way.svg', plugin))
 
   await cp(new URL('packages/plugin/README.md', root), new URL('README.md', plugin))
 

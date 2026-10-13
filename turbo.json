@@ -7,7 +7,9 @@
     "templates/**",
     "scripts/build-*.mjs",
     "scripts/lib/website-sources.mjs",
-    "scripts/finalize-cli.mjs"
+    "scripts/finalize-cli.mjs",
+    "scripts/lib/plugin-listing.mjs",
+    "apps/website/public/favicon.svg"
   ],
   "tasks": {
     "build": {

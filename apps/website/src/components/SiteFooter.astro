@@ -2,7 +2,7 @@
 import { Icon } from '@santi020k/lumen-astro'
 import { readCatalog } from '@santi020k/way/catalog'
 
-import { navigation } from '../lib/navigation'
+import { informationNavigation, navigation } from '../lib/navigation'
 
 import Wordmark from './Wordmark.astro'
 ---
@@ -27,6 +27,9 @@ import Wordmark from './Wordmark.astro'
         <a href="https://theme.santi020k.com" target="_blank" rel="noopener noreferrer">Santi020k Theme<Icon name="arrow-up-right" aria-hidden="true" /></a>
       </nav>
     </div>
+    <nav class="footer-information" aria-label="Service information">
+      {informationNavigation.map(link => <a href={link.href}>{link.label}</a>)}
+    </nav>
     <div class="footer-bottom">
       <p class="footer-version"><span>v{readCatalog().version}</span> Open source · MIT</p>
       <a class="footer-credit" href="https://santi020k.com" target="_blank" rel="noopener noreferrer">Made by <span>Santiago Molina</span><Icon name="arrow-up-right" aria-hidden="true" /></a>

@@ -1,0 +1,54 @@
+---
+import Information from '../layouts/Information.astro'
+---
+
+<Information
+  title="Support"
+  description="Find setup guidance, diagnose a catalog connection, and report a reproducible problem."
+>
+  <h2>Start with the guides</h2>
+  <p>
+    Follow <a href="/start/">Get started</a> to build or install Way. The{' '}
+    <a href="/standards/agent-configuration/">agent configuration standard</a>{' '}
+    explains preview, backup, and rollback. Install one plugin edition per host
+    to avoid duplicate catalog tools.
+  </p>
+  <h2>Check your connection</h2>
+  <p>
+    Ask your assistant to call <code>catalog_info</code>. A working connection
+    returns the catalog version, integrity hash, and available standards. Compare
+    the version with the release you installed. The offline edition uses its
+    bundled catalog; the remote edition needs network access to the hosted service.
+  </p>
+  <p>
+    Opening the MCP endpoint in a browser is not a connection test: its ordinary
+    GET response is 405 because it accepts MCP protocol requests. If a remote
+    connection fails, check your host's MCP error and service availability. The
+    website's <a href="/standards/">standards</a> remain readable without a plugin,
+    and released offline editions can be used without the hosted catalog.
+  </p>
+  <h2>Report a reproducible problem</h2>
+  <p>
+    Search existing reports, then{' '}
+    <a href="https://github.com/santi020k/santi020k-way/issues">open a GitHub issue</a>{' '}
+    with the Way version, host and host version, operating system, the operation
+    attempted, expected and actual behavior, and minimal reproduction steps.
+    Include a safe error message or screenshot only after removing private data.
+    Community support has no guaranteed response time.
+  </p>
+  <h2>Keep sensitive reports private</h2>
+  <p>
+    Do not attach agent home directories, authentication files, full environment
+    dumps, recovery receipts, or private source code. For a security or privacy
+    concern, use the private contact options on{' '}
+    <a href="https://santi020k.com">Santiago Molina's website</a>{' '}
+    before sharing sensitive details publicly.
+  </p>
+  <h2>Check publication status</h2>
+  <p>
+    <a href="https://github.com/santi020k/santi020k-way/releases">GitHub Releases</a>{' '}
+    records published Way versions and their downloadable artifacts. A generated
+    plugin or a successful local test does not establish an official directory
+    listing. OpenAI and Anthropic review and approve their own listings.
+  </p>
+</Information>

@@ -451,6 +451,7 @@ em {
 .document-intro h1 {
   font-size: clamp(2.5rem, 5vw, 4rem);
   max-width: 18ch;
+  overflow-wrap: anywhere;
 }
 .document-layout {
   display: grid;
@@ -459,6 +460,7 @@ em {
   padding-bottom: 6rem;
 }
 .provenance {
+  container-type: inline-size;
   font-size: 0.75rem;
   border-top: 1px solid var(--site-line);
   padding-top: 1.4rem;
@@ -484,6 +486,7 @@ em {
   font-size: 1rem;
 }
 .prose h2 {
+  overflow-wrap: anywhere;
   font-size: 1.8rem;
   color: var(--site-ink);
   margin-block: 2.5rem 1.2rem;
@@ -492,6 +495,7 @@ em {
   margin-top: 0;
 }
 .prose h3 {
+  overflow-wrap: anywhere;
   font-size: 1.3rem;
   color: var(--site-ink);
   margin-block: 1.8rem 0.8rem;
@@ -666,7 +670,7 @@ em {
     grid-template-columns: 1fr;
   }
   .document-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .provenance dl {
     display: grid;
@@ -678,6 +682,11 @@ em {
   }
   .prose {
     font-size: 0.9rem;
+  }
+}
+@container (max-width: 20rem) {
+  .provenance dl {
+    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {
