@@ -55,6 +55,14 @@ references must be regular files of the expected byte size before content compar
 during a no-op update. Pipes and other special files are rejected without blocking the installer. Symlink paths are
 refused and writes are serialized by a local lock. If a process is killed, inspect the directory
 and remove its stale `.way-setup.lock` only after confirming no installer remains running.
+A killed process can also leave a `.way-<uuid>.tmp` file or an incomplete backup receipt. Inspect
+these files privately and preserve needed recovery content before manually removing confirmed
+leftovers; setup never sweeps files by name. A receipt records an attempted installation, so its
+presence alone does not prove that instructions were replaced. Backup discovery checks the live
+target before offering rollback and reports invalid receipts for manual inspection.
+For caught failures before replacement, setup removes only its own newly created receipt,
+including a partial receipt write. Cleanup failures report the retained receipt ID. A completed
+replacement always retains its receipt, even if later lock cleanup fails.
 Instruction replacement preserves the original file permissions even under a restrictive process
 umask; backup receipts and new references remain private.
 
