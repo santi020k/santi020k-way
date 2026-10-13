@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 
 import { verifyReleaseAssets } from './lib/release-assets.mjs'
+import { releaseAssetNames } from './lib/release-files.mjs'
 
 if (
   process.env.GITHUB_ACTIONS !== 'true' ||
@@ -53,13 +54,7 @@ const verifyPublishedRelease = async (response, state) => {
     throw new Error(`Cannot verify GitHub release state (HTTP ${response.status}).`)
 
   const release = await response.json()
-
-  const expected = [
-    `santi020k-way-codex-${pkg.version}.tgz`,
-    `santi020k-way-claude-${pkg.version}.tgz`,
-    `santi020k-way-${pkg.version}.tgz`,
-    'SHA256SUMS'
-  ]
+  const expected = releaseAssetNames(pkg.version)
 
   if (
     !Array.isArray(release.assets) ||
@@ -92,7 +87,7 @@ const verifyPublishedRelease = async (response, state) => {
     local.set(name, await readFile(`dist/${name}`))
   }
 
-  verifyReleaseAssets(release.assets, local, remote)
+  await verifyReleaseAssets(release.assets, local, remote)
 
   console.log('Matching GitHub release and archive payloads verified; no assets replaced.')
 }
@@ -147,10 +142,7 @@ if (existing.status === 404) {
       `The santi020k Way ${tag}`,
       '--notes-file',
       'packages/way/CHANGELOG.md',
-      `dist/santi020k-way-codex-${pkg.version}.tgz`,
-      `dist/santi020k-way-claude-${pkg.version}.tgz`,
-      `dist/santi020k-way-${pkg.version}.tgz`,
-      'dist/SHA256SUMS'
+      ...releaseAssetNames(pkg.version).map(name => `dist/${name}`)
     ], { stdio: 'inherit' }
   )
 }

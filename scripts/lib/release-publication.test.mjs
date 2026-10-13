@@ -7,6 +7,9 @@ import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { releaseArchives } from './release-files.mjs'
+import { createSubmissionArchive } from './submission-archives.mjs'
+
 const publisher = fileURLToPath(new URL('../publish-release.mjs', import.meta.url))
 const commit = 'a'.repeat(40)
 
@@ -31,7 +34,7 @@ const fixture = async (
   await writeFile(join(root, 'packages/way/package.json'), JSON.stringify({ version: '0.1.0' }))
 
   const output = join(root, 'dist')
-  const names = ['santi020k-way-codex-0.1.0.tgz', 'santi020k-way-claude-0.1.0.tgz', 'santi020k-way-0.1.0.tgz']
+  const names = releaseArchives('0.1.0').map(archive => archive.name)
   const sums = []
   const assets = []
 
@@ -39,10 +42,17 @@ const fixture = async (
 
   await writeFile(join(root, 'source.txt'), 'checked release source')
 
+  const plugin = join(root, 'santi020k-way')
+
+  await mkdir(plugin)
+
+  await writeFile(join(plugin, 'plugin.json'), '{"name":"santi020k-way","version":"0.1.0"}')
+
   for (const name of names) {
     const path = join(output, name)
 
-    execFileSync('tar', ['-czf', path, '-C', root, 'source.txt'])
+    if (name.endsWith('.zip')) await writeFile(path, await createSubmissionArchive(plugin))
+    else execFileSync('tar', ['-czf', path, '-C', root, 'source.txt'])
 
     const content = await readFile(path)
 
@@ -73,16 +83,25 @@ const fixture = async (
     await writeFile(join(remote, names[0]), content)
   }
 
-  if (publishedState.corruption === 'payload') {
-    await writeFile(join(root, 'source.txt'), 'different release source')
+  if (publishedState.corruption === 'payload' || publishedState.corruption === 'zip-payload') {
+    const index = publishedState.corruption === 'zip-payload' ? names.findIndex(name => name.endsWith('.zip')) : 0
+    const name = names[index]
 
-    execFileSync('tar', ['-czf', join(remote, names[0]), '-C', root, 'source.txt'])
+    if (name.endsWith('.zip')) {
+      await writeFile(join(plugin, 'plugin.json'), '{"name":"wrong-source"}')
 
-    const content = await readFile(join(remote, names[0]))
+      await writeFile(join(remote, name), await createSubmissionArchive(plugin))
+    } else {
+      await writeFile(join(root, 'source.txt'), 'different release source')
 
-    assets[0].size = content.length
+      execFileSync('tar', ['-czf', join(remote, name), '-C', root, 'source.txt'])
+    }
 
-    sums[0] = `${createHash('sha256').update(content).digest('hex')}  ${names[0]}`
+    const content = await readFile(join(remote, name))
+
+    assets[index].size = content.length
+
+    sums[index] = `${createHash('sha256').update(content).digest('hex')}  ${name}`
 
     await writeFile(join(remote, 'SHA256SUMS'), `${sums.join('\n')}\n`)
   }
@@ -121,7 +140,7 @@ globalThis.fetch = async input => {
   const url = String(input);
   if (url.startsWith('https://api.github.com/repos/test/way/releases/tags/'))
     return existsSync(${JSON.stringify(githubMarker)})
-      ? Response.json({ assets: ${publishedState.incomplete ? '[]' : 'assets'} }, { status: ${publishedState.status} })
+      ? Response.json({ assets: ${publishedState.incomplete ? '[]' : 'assets'}.filter(asset => !${JSON.stringify(publishedState.missingZips ?? [])}.includes(asset.name)) }, { status: ${publishedState.status} })
       : Response.json({ assets: [] }, { status: ${releaseStatus} });
   if (url.startsWith('https://api.github.com/repos/test/way/releases/assets/')) {
     const asset = assets.find(item => url.endsWith('/' + item.id));
@@ -280,7 +299,8 @@ for (const [status, diagnostic] of [
 for (const [corruption, diagnostic] of [
   ['size', /Remote release asset size mismatch/u],
   ['checksum', /Remote release checksum mismatch/u],
-  ['payload', /Remote release payload differs from the checked revision/u]
+  ['payload', /Remote release payload differs from the checked revision/u],
+  ['zip-payload', /Remote release payload differs from the checked revision/u]
 ]) {
   test(`first publication rejects a remote ${corruption} mismatch`, async t => {
     const { run, githubMarker } = await fixture(t, 404, 404, undefined, { status: 200, corruption })
@@ -291,6 +311,20 @@ for (const [corruption, diagnostic] of [
     assert.notEqual(result.status, 0)
 
     assert.match(result.stderr, diagnostic)
+
+    assert.doesNotMatch(result.stdout, /Verified immutable release/u)
+  })
+}
+
+for (const hosts of [['codex'], ['claude'], ['codex', 'claude']]) {
+  test(`publication rejects missing ${hosts.join(' and ')} submission ZIPs`, async t => {
+    const missingZips = hosts.map(host => `santi020k-way-${host}-remote-0.1.0.zip`)
+    const { run } = await fixture(t, 404, 404, undefined, { status: 200, missingZips })
+    const result = run()
+
+    assert.notEqual(result.status, 0)
+
+    assert.match(result.stderr, /Published release is incomplete/u)
 
     assert.doesNotMatch(result.stdout, /Verified immutable release/u)
   })

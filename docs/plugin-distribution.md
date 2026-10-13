@@ -28,6 +28,28 @@ claude plugin marketplace add ./packages/plugin/dist/marketplace
 claude plugin install santi020k-way@santi020k-way --scope user
 ```
 
+## Versioned archives
+
+`pnpm package:release` runs after `pnpm build` and produces five archives in `dist/` plus
+`SHA256SUMS`. The existing offline Codex and Claude marketplace `.tgz` archives and the npm
+package remain available. The additional `santi020k-way-codex-remote-<version>.zip` and
+`santi020k-way-claude-remote-<version>.zip` each contain one `santi020k-way/` directory with the
+complete remote plugin: portable and host manifests, MCP configuration, skills, assets, README
+and license. They exclude the sibling marketplace catalog and bundled local runtime.
+Packaging refuses mismatched portable or native plugin identities and versions; rebuild stale
+generated plugins before preparing release files.
+
+Archive generation uses sorted entries and normalized file modes/timestamps. It rejects symlinks,
+special files, unsafe or colliding paths, excessive entry counts and size limits. ZIP verification
+checks member sizes and CRCs without extracting files. Initial release publication and retries
+verify both ZIPs, the existing tar archives, and checksums against the checked source payloads;
+missing or different assets fail without replacing the published files.
+
+These are submission and sharing candidates. OpenAI accepts a single plugin root in a ZIP; Claude
+supports ZIP sharing while its directory uses a Git repository. Metadata, endpoint, publisher and
+portal checks remain separate release gates. Archive validation does not establish directory
+acceptance. See the official submission and publishing guides linked below.
+
 ## Git marketplace after publication
 
 These commands become usable when the v1 release workflow creates the generated distribution branch:
@@ -63,8 +85,9 @@ returns 405. The full gate checks the Worker bundle without uploading it. The pr
 checks the SDK connection, catalog provenance, public routes, and exact deployed revision.
 
 Directory listing is a separate manual boundary. Before submitting, complete the remaining
-[v1 release gates](release-v1.0.0.md), including ZIP packaging, legal/support metadata, icons,
-positive and negative test cases, publisher identity verification, and a demo recording. Do not
+[v1 release gates](release-v1.0.0.md), including published ZIP verification, live support and policy
+URLs, native-host review scenarios, publisher identity verification, and a demo recording.
+The local listing sources and walkthrough are documented in [submission evidence](plugin-submission.md). Do not
 claim approval or listing until the host confirms it. Submission requirements are maintained in
 [OpenAI's packaging guide](https://developers.openai.com/plugins/build/plugins),
 [OpenAI's submission guide](https://developers.openai.com/plugins/deploy/submission), and

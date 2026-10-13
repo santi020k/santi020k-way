@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
+import { zipPayload } from './submission-archives.mjs'
+
 export const sha256 = content => createHash('sha256').update(content).digest('hex')
 
 // Compare payloads rather than gzip/tar timestamps, which vary between clean builds.
@@ -22,7 +24,7 @@ export const archivePayload = archive => {
   }).sort(([left], [right]) => left.localeCompare(right))
 }
 
-export const verifyReleaseAssets = (assets, local, remote) => {
+export const verifyReleaseAssets = async (assets, local, remote) => {
   const checksums = remote.get('SHA256SUMS')?.toString('utf8')
 
   if (!checksums) throw new Error('Remote checksum manifest is missing.')
@@ -39,8 +41,9 @@ export const verifyReleaseAssets = (assets, local, remote) => {
       throw new Error(`Remote release checksum mismatch: ${name}`)
 
     const fresh = local.get(name)
+    const payload = name.endsWith('.zip') ? zipPayload : archivePayload
 
-    if (!fresh || JSON.stringify(archivePayload(content)) !== JSON.stringify(archivePayload(fresh)))
+    if (!fresh || JSON.stringify(await payload(content)) !== JSON.stringify(await payload(fresh)))
       throw new Error(`Remote release payload differs from the checked revision: ${name}`)
   }
 }
