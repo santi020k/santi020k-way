@@ -8,7 +8,7 @@ const origin = 'https://way.santi020k.com'
 assert.match(process.env.GITHUB_SHA ?? '', /^[a-f\d]{40}$/u, 'Smoke checks require the expected deployment commit.')
 
 const verify = async () => {
-  for (const path of ['/', '/standards/', '/start/', '/sitemap.xml']) {
+  for (const path of ['/', '/standards/', '/start/', '/support/', '/privacy/', '/terms/', '/sitemap.xml']) {
     const response = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(15_000) })
 
     assert.equal(response.status, 200, `Public route failed: ${path}`)
@@ -16,6 +16,12 @@ const verify = async () => {
     const body = await response.text()
 
     assert.ok(body.includes(path === '/sitemap.xml' ? '<urlset' : 'The santi020k Way'))
+
+    if (path !== '/sitemap.xml') {
+      const canonical = `<link rel="canonical" href="${new URL(path, origin).href}">`
+
+      assert.ok(body.includes(canonical), `Public route returned the wrong page: ${path}`)
+    }
   }
 
   const response = await fetch(`${origin}/version.json?revision=${process.env.GITHUB_SHA}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })

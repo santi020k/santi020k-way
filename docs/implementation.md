@@ -167,6 +167,8 @@ The existing protected production workflow deploys the Worker and website togeth
 includes a Wrangler dry run. Post-deployment smoke checks require the expected commit, then check
 HTTP catalog version and hash against the local release. Twelve bounded attempts allow edge
 propagation before reporting a deployment failure.
+The route smoke check includes support, privacy, and terms and validates each HTML route's canonical
+URL, so a successful homepage fallback cannot masquerade as a working policy page.
 
 The plugin builder also produces remote editions without local runtimes and a combined native
 marketplace. After immutable release publication, GitHub Actions publishes the generated tree to
