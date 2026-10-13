@@ -151,6 +151,10 @@ remain an explicit workflow dispatch because package publication has a separate 
 Both initial publication and retries download the published archives and verify asset sizes,
 checksums and file payloads against the checked revision before reporting success. A successful
 upload command or matching tag alone does not establish that the release assets are complete.
+Remote submission ZIPs share this verification path with the three existing tar archives. ZIP
+members are checked in memory for CRCs, sizes, paths, collisions and regular-file types before
+comparison with the locally generated payload. `yauzl` and `yazl` are development-only archive
+dependencies; they are not included in the published CLI or Worker runtime.
 
 ## V1 hosted catalog and marketplace delivery
 

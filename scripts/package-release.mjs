@@ -1,7 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { releaseArchives, verifyPluginVersion } from './lib/release-files.mjs'
+import { createSubmissionArchive } from './lib/submission-archives.mjs'
 
 const root = new URL('../', import.meta.url)
 const pkg = JSON.parse(await readFile(new URL('packages/way/package.json', root), 'utf8'))
@@ -12,21 +16,24 @@ const output = new URL('dist/', root)
 
 await mkdir(output, { recursive: true })
 
-const archives = []
+const archives = releaseArchives(pkg.version)
 
-for (const host of ['codex', 'claude']) {
-  const name = `santi020k-way-${host}-${pkg.version}.tgz`
+for (const archive of archives) {
+  const source = fileURLToPath(new URL(archive.directory, root))
+  const destination = new URL(archive.name, output)
 
-  execFileSync('tar', ['-czf', fileURLToPath(new URL(name, output)), '-C', fileURLToPath(new URL(`packages/plugin/dist/${host}`, root)), '.'])
+  if (archive.host)
+    await verifyPluginVersion(archive.format === 'tgz' ? join(source, 'santi020k-way') : source, archive.host, pkg.version)
 
-  archives.push(name)
+  if (archive.format === 'tgz')
+    execFileSync('tar', ['-czf', fileURLToPath(destination), '-C', source, '.'])
+  else if (archive.format === 'zip')
+    await writeFile(destination, await createSubmissionArchive(source))
+  else
+    execFileSync('pnpm', ['--dir', source, 'pack', '--pack-destination', fileURLToPath(output)], { stdio: 'inherit' })
 }
 
-execFileSync('pnpm', ['--dir', fileURLToPath(new URL('packages/way/', root)), 'pack', '--pack-destination', fileURLToPath(output)], { stdio: 'inherit' })
-
-archives.push(`santi020k-way-${pkg.version}.tgz`)
-
-const sums = await Promise.all(archives.map(async name => {
+const sums = await Promise.all(archives.map(async ({ name }) => {
   const content = await readFile(new URL(name, output))
 
   return `${createHash('sha256').update(content).digest('hex')}  ${name}`

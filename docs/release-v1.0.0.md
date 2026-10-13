@@ -15,11 +15,14 @@ This branch is a development candidate; it does not make v1 or its remote endpoi
 - Generate a separate remote plugin with public HTTPS configuration and portable skills.
 - Generate a combined Codex/Claude marketplace and publish its owned branch through the release workflow.
 - Verify the HTTP contract with the actual SDK client, the Worker bundle, and release gates.
+- Package both remote plugins as versioned ZIP candidates, preserving offline archives and verifying
+  all published archive contents against the checked source revision.
 
 ## Remaining v1 release gates
 
 - Exercise the automated Git marketplace publication from an authorized merged release and verify native installation from GitHub.
-- Add immutable directory submission ZIP artifacts and verify their contents on publication/recovery.
+- Exercise ZIP publication and recovery checks from an authorized merged release; local ZIP packaging
+  and corruption tests do not establish hosted release or portal acceptance.
 - Supply accurate public privacy, terms, and support URLs and required listing icons and test cases.
 - Validate the deployed HTTPS endpoint and both native host installation flows.
 - Record the directory demo, verify the publisher identity, and submit through the host portals.
