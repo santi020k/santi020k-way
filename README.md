@@ -156,3 +156,19 @@ share safety properties without pretending to be the same operation.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Validation benchmark
+
+The October 2026 affected-check experiment retained shared tooling, lint, types,
+builds, artifact checks, the Worker dry run and browser tests while selecting only
+website tests and skipping independent CLI tests and release archives. It did not
+show a material saving: full versus affected took 121.89 versus 131.45 seconds cold
+and 68.82 versus 71.98 seconds at the warm median. The two warm full runs ranged
+from 61.98–75.67 seconds; affected runs ranged from 71.64–72.32 seconds.
+
+These were one cold and two alternating warm pairs in separate fresh fixtures and
+local Turbo caches on a busy macOS host, with remote caching and installation
+excluded. All checks passed. Because shared checks dominate and the measured
+result does not justify added selection maintenance, GitHub Actions, pre-push,
+deployment and releases retain `pnpm verify` in full. Reconsider selection only
+when a representative benchmark demonstrates a worthwhile improvement.
