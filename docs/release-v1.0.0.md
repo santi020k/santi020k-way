@@ -51,3 +51,10 @@ main. Before publication, verify the HTTP catalog version and hash against the r
 and the deployed revision. A failed deployment must be diagnosed and retried through GitHub Actions.
 Recover through a reviewed main revert and the deployment workflow; never move a published tag.
 Existing offline plugin releases remain usable if the remote endpoint is unavailable.
+
+## Quality v2 pipeline adoption
+
+This release also pins Quality 2.0.0, requires version 2 for local hooks, records conservative
+shadow impact plans and persists toolchain-isolated task caches across check, deployment and
+release jobs. The full validation and publication requirements above remain mandatory.
+See [implementation and cache boundaries](implementation.md#quality-v2-and-repeated-builds).

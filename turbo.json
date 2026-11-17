@@ -34,5 +34,6 @@
       "cache": false,
       "persistent": true
     }
-  }
+  },
+  "globalEnv": ["WAY_TASK_RUNTIME"]
 }

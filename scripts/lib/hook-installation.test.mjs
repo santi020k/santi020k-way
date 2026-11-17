@@ -41,13 +41,13 @@ await test('hook setup handles CI, archives, missing/outdated tools, and install
 
     assert.equal(run().status, 1)
 
-    await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 1.3.0'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
+    await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 2.0.0'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
 
     assert.equal(run().status, 0)
 
     assert.equal(await readFile(log, 'utf8'), 'hooks install')
 
-    await fake('quality', 'if (process.argv[2] === \'--version\') console.log(\'quality 1.3.0\'); else process.exit(1)')
+    await fake('quality', 'if (process.argv[2] === \'--version\') console.log(\'quality 2.0.0\'); else process.exit(1)')
 
     assert.notEqual(run('--automatic').status, 0, 'Hook conflicts must fail even during automatic setup')
 
@@ -80,7 +80,7 @@ await test('hook setup does not treat a nested source archive as its enclosing r
 
   execFileSync('git', ['init', '--quiet', root], { env: fixtureEnvironment })
 
-  await writeFile(join(bin, 'quality'), `#!${process.execPath}\nimport { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 1.3.0'); else writeFileSync(${JSON.stringify(log)}, 'installed')\n`, { mode: 0o755 })
+  await writeFile(join(bin, 'quality'), `#!${process.execPath}\nimport { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 2.0.0'); else writeFileSync(${JSON.stringify(log)}, 'installed')\n`, { mode: 0o755 })
 
   const run = (...args) => spawnSync(process.execPath, [installer, ...args], {
     cwd: archive,

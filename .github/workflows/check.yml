@@ -7,24 +7,66 @@ permissions:
   contents: read
 concurrency:
   group: check-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  check:
+  validation:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+        with:
+          fetch-depth: 0
+      - uses: santi020k/quality/actions/setup-pnpm@ff490e9efbd5fdfbdb1e6c404f1741d04c57f585 # v2.0.0
         with:
           node-version: 22.x
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          task-cache-path: .turbo/cache
+          task-cache-key: way-tasks
+      - name: Hash the resolved task runtime
+        run: echo "WAY_TASK_RUNTIME=$(node --version)-$(pnpm --version)-$(node -p 'process.platform + "-" + process.arch')" >> "$GITHUB_ENV"
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm verify
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: browser-evidence
+          name: browser-evidence-${{ github.run_attempt }}
           path: test-results
           retention-days: 7
+  impact:
+    name: Quality v2 shadow plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Quality v2
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/santi020k/quality/ff490e9efbd5fdfbdb1e6c404f1741d04c57f585/install.sh -o "$RUNNER_TEMP/install-quality.sh"
+          QUALITY_INSTALL_DIR="$RUNNER_TEMP/quality-bin" sh "$RUNNER_TEMP/install-quality.sh" santi020k/quality v2.0.0
+          echo "$RUNNER_TEMP/quality-bin" >> "$GITHUB_PATH"
+      - name: Test policy and record committed-source plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          node --test scripts/quality-impact.node-test.mjs
+          args=(--full)
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$BASE" && "$BRANCH" != release/* && "$BRANCH" != changeset-release/* ]]; then
+            args=(--base "$BASE" --head HEAD --comparison merge-base)
+          fi
+          quality impact plan "${args[@]}" --format json >> "$GITHUB_STEP_SUMMARY"
+  check:
+    name: check
+    if: always()
+    needs: [validation, impact]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require validation and planning
+        env:
+          VALIDATION: ${{ needs.validation.result }}
+          IMPACT: ${{ needs.impact.result }}
+        run: |
+          for result in "$VALIDATION" "$IMPACT"; do
+            [[ "$result" == success ]] || exit 1
+          done

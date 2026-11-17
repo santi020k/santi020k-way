@@ -6,7 +6,7 @@ const installHooks = () => {
   if (process.env.CI) return
 
   const automatic = process.argv.includes('--automatic')
-  const guidance = 'Install Quality CLI >=1.2.0 (https://github.com/santi020k/quality/releases), then run pnpm hooks:install.'
+  const guidance = 'Install Quality CLI >=2.0.0 (https://github.com/santi020k/quality/releases), then run pnpm hooks:install.'
   let repositoryRoot
 
   try {
@@ -40,7 +40,7 @@ const installHooks = () => {
 
   const match = /^quality (\d+)\.(\d+)\.(\d+)$/u.exec(version)
 
-  if (!match || (Number(match[1]) < 1 || (Number(match[1]) === 1 && Number(match[2]) < 2))) {
+  if (!match || Number(match[1]) < 2) {
     if (!automatic) throw new Error(`Unsupported Quality CLI version. ${guidance}`)
 
     console.error(`Unsupported Quality CLI version. ${guidance}`)

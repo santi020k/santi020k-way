@@ -153,8 +153,8 @@ The reusable Check workflow is the single CI validation definition, following Gi
 [reusable workflow contract](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 Pull requests call it directly; main pushes enter Deploy website, which requires it before the
 production job. Release publication calls it too. This avoids duplicate main-push checks while
-keeping deployment credentials out of validation jobs. Deployment and release rebuild their own
-checkout after validation; no untrusted PR artifacts are promoted into production. Production
+keeping deployment credentials out of validation jobs. Deployment and release use their own checkout after validation and reuse matching Turbo
+outputs through toolchain-isolated caches; no untrusted PR artifacts are promoted into production. Production
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
 remain an explicit workflow dispatch because package publication has a separate approval boundary.
 Both initial publication and retries download the published archives and verify asset sizes,
@@ -202,3 +202,29 @@ without claiming that a host's conversation is private or that the hosted servic
 The remote editions remain submission candidates until immutable artifacts, publisher verification,
 demo, and public endpoint acceptance are complete. See [submission evidence](./plugin-submission.md)
 and the v1 plan for the remaining release and host-review boundaries.
+
+## Quality v2 and repeated builds
+
+The unfinished v1.0.0 release adopts Quality 2.0.0 and immutable shared setup Actions.
+`.quality-version` documents the CLI pin; hook installation requires version 2 or newer.
+The impact policy records catalog, plugin, website and browser ownership in shadow mode.
+Shared standards, generated-source scripts, lockfiles, unknown paths and missing comparison
+history select the full graph. Release and manual runs always record full plans. Planning
+runs independently of the existing full `pnpm verify` gate, and the stable `check` aggregate
+requires both jobs to succeed, including on reusable workflow calls.
+
+The check, deployment and release workflows persist `.turbo/cache` using Quality's shared
+setup Action. Outer cache identities separate platform, declared Node version, lockfile and source revision.
+`WAY_TASK_RUNTIME` additionally records the resolved Node and pnpm versions and platform in
+Turbo task hashes; Turbo validates those hashes before restoring outputs.
+This avoids repeated package, plugin and website compilation for unchanged inputs while
+keeping full checks, release packaging and deployed-revision smoke checks active. Production
+revisions are still written by `prepare-deployment.mjs` after the build. Deployment remains
+serialized and credentials are loaded only in its protected job. Browser evidence names include
+the run attempt so a rerun cannot collide with an immutable earlier upload.
+
+Run `QUALITY_BINARY=/path/to/quality node --test scripts/quality-impact.node-test.mjs`
+for committed-source policy fixtures. Existing measurements did not justify replacing the
+full gate with affected execution; this rollout preserves that decision. Hosted timings and
+production deployment remain separate verification steps. Recover by reverting the workflow
+changes and rerunning the full gate; do not move a published version tag.

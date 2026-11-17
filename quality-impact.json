@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "global_inputs": [
+    "quality-impact.json",
+    ".quality-version",
+    "quality.yml",
+    ".github/",
+    "scripts/",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "turbo.json",
+    "tsconfig.json",
+    "eslint.config.mjs",
+    "standards/",
+    "docs/",
+    "skills/",
+    "templates/"
+  ],
+  "ignored_inputs": [],
+  "nodes": {
+    "catalog": {
+      "inputs": ["packages/way/"],
+      "command": "pnpm",
+      "args": ["--filter", "@santi020k/way", "run", "build"]
+    },
+    "plugin": {
+      "inputs": ["packages/plugin/"],
+      "depends_on": ["catalog"],
+      "command": "pnpm",
+      "args": ["--filter", "@santi020k/way-plugin", "run", "build"]
+    },
+    "website": {
+      "inputs": ["apps/website/"],
+      "depends_on": ["catalog"],
+      "command": "pnpm",
+      "args": ["--filter", "@santi020k/way-website", "run", "build"]
+    },
+    "browser": {
+      "inputs": ["tests/", "playwright.config.ts"],
+      "depends_on": ["website"],
+      "command": "pnpm",
+      "args": ["run", "test:browser"]
+    }
+  }
+}
