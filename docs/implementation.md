@@ -223,6 +223,10 @@ revisions are still written by `prepare-deployment.mjs` after the build. Deploym
 serialized and credentials are loaded only in its protected job. Browser evidence names include
 the run attempt so a rerun cannot collide with an immutable earlier upload.
 
+The check workflow caches `~/.cache/ms-playwright` by operating system, architecture and the
+resolved Playwright version. A restored browser skips the download; system packages are still
+installed on every run. A Playwright upgrade changes the key and downloads a fresh browser.
+
 Run `QUALITY_BINARY=/path/to/quality node --test scripts/quality-impact.node-test.mjs`
 for committed-source policy fixtures. Existing measurements did not justify replacing the
 full gate with affected execution; this rollout preserves that decision. Hosted timings and
