@@ -6,17 +6,46 @@ on:
         description: Publish npm through the configured trusted publisher
         type: boolean
         default: false
+      revalidate:
+        description: Repeat full validation even when main already verified this commit
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: way-release
   cancel-in-progress: false
 jobs:
+  # The push to main already ran the full check for this exact commit through the deployment
+  # workflow. Validation repeats here unless the API confirms that result.
+  evidence:
+    name: Look for main validation of this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      trusted: ${{ steps.lookup.outputs.trusted }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: lookup
+        run: node scripts/verify-ci-evidence.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
   validate:
+    needs: evidence
+    if: ${{ !cancelled() && (inputs.revalidate || needs.evidence.outputs.trusted != 'true') }}
     uses: ./.github/workflows/check.yml
   release:
-    needs: validate
-    if: github.ref == 'refs/heads/main'
+    needs: [evidence, validate]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.validate.result == 'success' ||
+      (needs.validate.result == 'skipped' && !inputs.revalidate &&
+      needs.evidence.result == 'success' && needs.evidence.outputs.trusted == 'true')) }}
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 25

@@ -227,6 +227,12 @@ The check workflow caches `~/.cache/ms-playwright` by operating system, architec
 resolved Playwright version. A restored browser skips the download; system packages are still
 installed on every run. A Playwright upgrade changes the key and downloads a fresh browser.
 
+The release workflow first asks the GitHub API whether the deployment workflow's push run on
+`main` completed its `validate / check` aggregate successfully for the release commit. Only that
+confirmed result skips the release's own check; a missing, failed, cancelled, in-progress or
+unreadable result runs the full reusable check before publishing. The `revalidate` input repeats
+it regardless. Release packaging, publication and recovery checks are unchanged.
+
 Run `QUALITY_BINARY=/path/to/quality node --test scripts/quality-impact.node-test.mjs`
 for committed-source policy fixtures. Existing measurements did not justify replacing the
 full gate with affected execution; this rollout preserves that decision. Hosted timings and
