@@ -36,7 +36,7 @@ map into the detailed standards. Repository-specific decisions keep their own sc
 
 ## Start locally
 
-Requires Node >=22.22.3 and pnpm 10.34.3.
+Requires Node >=22.23.4 and pnpm 10.34.3.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -54,10 +54,10 @@ Browser tests start their own preview at `http://127.0.0.1:4329`; set `WAY_TEST_
 port when running concurrent worktrees. An existing server is never reused.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
-Install [Quality CLI](https://github.com/santi020k/quality/releases) >=2.0.0, then run
+Install [Quality CLI](https://github.com/santi020k/quality/releases) 2.0.0 (the `.quality-version` pin), then run
 `pnpm hooks:install`. Dependency installation also installs the configured hooks when Quality is
 available. Pre-commit checks policy, lint, types, and formatting without rewriting staged files;
-commit-msg validates Commitprompt conventions; pre-push runs `pnpm verify`. Missing or outdated
+commit-msg validates Commitprompt conventions; pre-push runs `pnpm verify`. Missing or differently pinned
 Quality prints setup guidance during installation, and explicit hook installation fails until it
 is available. CI and source archives skip automatic hook setup. Existing hook managers and
 unmanaged hooks are preserved; resolve a reported conflict before installing.

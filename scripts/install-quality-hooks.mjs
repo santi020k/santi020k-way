@@ -1,12 +1,16 @@
 import { execFileSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 
 const installHooks = () => {
   // Dependency installation in CI and published archives must not modify Git hooks.
   if (process.env.CI) return
 
   const automatic = process.argv.includes('--automatic')
-  const guidance = 'Install Quality CLI >=2.0.0 (https://github.com/santi020k/quality/releases), then run pnpm hooks:install.'
+  const requiredVersion = readFileSync(new URL('../.quality-version', import.meta.url), 'utf8').trim()
+
+  const guidance = `Install Quality CLI ${requiredVersion} (https://github.com/santi020k/quality/releases), ` +
+    'then run pnpm hooks:install.'
+
   let repositoryRoot
 
   try {
@@ -40,7 +44,7 @@ const installHooks = () => {
 
   const match = /^quality (\d+)\.(\d+)\.(\d+)$/u.exec(version)
 
-  if (!match || Number(match[1]) < 2) {
+  if (!match || match.slice(1).join('.') !== requiredVersion) {
     if (!automatic) throw new Error(`Unsupported Quality CLI version. ${guidance}`)
 
     console.error(`Unsupported Quality CLI version. ${guidance}`)

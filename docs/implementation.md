@@ -90,7 +90,7 @@ private instruction text. Backup discovery hashes the current instructions once 
 
 ## Tooling decisions
 
-The workspace requires Node >=22.22.3 and pnpm 10.34.3. ESLint Config Basic and Astro presets remain
+The workspace requires Node >=22.23.4 and pnpm 10.34.3. ESLint Config Basic and Astro presets remain
 pinned at 3.0.0. Core, TypeScript, and
 Astro lint contracts are selected explicitly, avoiding automatic activation of the deprecated
 integrations package. TypeScript 6 is the newest stable version accepted by Astro's checker.
@@ -100,8 +100,7 @@ Lumen owns interactive primitives and their runtime; Theme owns brand tokens and
 Montserrat is vendored from the Theme repository with its OFL license because the installed
 Theme package does not yet include the font assets. The optional Lumen phone-input chunks are
 generated but never requested by these pages. Quality
-and Commitprompt remain the existing hook boundary. Astro Doctor's latest release raises the
-minimum Node version, so it is not added. Auth, Dep Beacon and OG are cataloged for appropriate
+and Commitprompt remain the existing hook boundary. Astro's checker remains the website diagnostic gate. Auth, Dep Beacon and OG are cataloged for appropriate
 consumers; this static documentation site has no auth or dependency-monitoring service.
 
 ## Verification
@@ -142,7 +141,7 @@ launchers, Commitprompt owns commit messages, and package scripts own validation
 delegates to `pre-commit` and `pre-push` rather than duplicating their commands. Pre-commit checks
 the working tree without automatic fixes, so partially staged changes are never rewritten.
 Pre-push checks the complete repository, browser behavior, and portable release packages.
-`prepare` attempts installation with an existing compatible Quality CLI; `hooks:install` requires
+`prepare` attempts installation with the pinned Quality CLI; `hooks:install` requires
 it explicitly. Neither command downloads executables or overwrites another hook manager.
 Installation requires the physical Git worktree root. Automatic setup skips source archives even
 when extracted inside another repository, and explicit setup refuses a non-root directory before
@@ -206,7 +205,7 @@ and the v1 plan for the remaining release and host-review boundaries.
 ## Quality v2 and repeated builds
 
 The unfinished v1.0.0 release adopts Quality 2.0.0 and immutable shared setup Actions.
-`.quality-version` documents the CLI pin; hook installation requires version 2 or newer.
+`.quality-version` documents the CLI pin; hook installation requires that exact version.
 The impact policy records catalog, plugin, website and browser ownership in shadow mode.
 Shared standards, generated-source scripts, lockfiles, unknown paths and missing comparison
 history select the full graph. Release and manual runs always record full plans. Planning
@@ -238,3 +237,22 @@ for committed-source policy fixtures. Existing measurements did not justify repl
 full gate with affected execution; this rollout preserves that decision. Hosted timings and
 production deployment remain separate verification steps. Recover by reverting the workflow
 changes and rerunning the full gate; do not move a published version tag.
+
+## Security qualification for v1
+
+The development workspace and website require Node 22.23.4 for Astro 7.4.13.
+The standalone CLI and offline plugin retain their existing Node 22.22.3 contract.
+Compatible security updates preserve Undici's separate 7.x and 8.x consumer
+lines (7.30.2 and 8.13.1), fast-uri 3.1.9 and Import-X 4.18.1. The import-rule
+regression exercises the installed adapter's private-module matching after its
+minimatch API migration. Astro's WASM checker adapter receives its matching stable
+1.11.3 runtime instead of an incompatible inferred 2.x prerelease peer. No audit
+exception, weakened rule or age override is added.
+
+Hook setup compares the CLI to `.quality-version` before installation. Automatic
+setup explains a missing or different version without claiming installation;
+explicit setup fails until the pinned version is available. Hook conflicts and
+broken tools remain errors. Validation uses temporary physical agent directories
+and never changes live agent homes. Keep the full `pnpm verify`, Worker dry run
+and packed-plugin checks before release; public v1 endpoint and host acceptance
+remain separate release gates.

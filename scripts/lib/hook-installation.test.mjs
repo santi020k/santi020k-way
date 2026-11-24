@@ -41,6 +41,14 @@ await test('hook setup handles CI, archives, missing/outdated tools, and install
 
     assert.equal(run().status, 1)
 
+    await fake('quality', 'if (process.argv[2] === \'--version\') console.log(\'quality 2.1.0\'); else process.exit(99)')
+
+    assert.equal(run('--automatic').status, 0, 'A newer CLI must not install hooks against a different pin')
+
+    assert.equal(run().status, 1)
+
+    assert.match(run().stderr, /Install Quality CLI 2\.0\.0/u)
+
     await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 2.0.0'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
 
     assert.equal(run().status, 0)
