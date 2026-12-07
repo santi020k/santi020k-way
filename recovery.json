@@ -1,0 +1,32 @@
+{
+  "repository": "santi020k/santi020k-way",
+  "default_branch": "main",
+  "local_refs": {
+    "refs/heads/ci/affected-checks": "63455931f1f9f1d3776939639d16afb2b81c5c3f",
+    "refs/heads/ci/faster-pipelines": "12ac55040a0ef15a9d9ec11e27d42d91d650b241",
+    "refs/heads/ci/quality-v2-adoption": "4e1cfbe004872a2d65295d6f640d07ce7f3eae1f",
+    "refs/heads/docs/human-working-guide": "dd20009594be3880dca69d9469a724eb925748b6",
+    "refs/heads/docs/way-for-humans": "c40449a8a19968d78bbfcc33d27d3fc552b5a0f8",
+    "refs/heads/docs/working-guide-copy": "c1840246c1d8b7b67b81fffcb4052aae6e8def50",
+    "refs/heads/feature/architecture-layout": "29f99da55b5ec458ef0e726a7cd1a90d72ba1aa6",
+    "refs/heads/feature/architecture-page": "7c580272646b34a1ca7af2661d0043c48e907459",
+    "refs/heads/feature/way-setup-recovery": "f4b9cbcd74f46df4ddfc438698f4af5afdaf4782",
+    "refs/heads/fix/cli-reliability": "bb6464a6e708e943cfcdd66a35ba344dbcd4d55b",
+    "refs/heads/main": "a8ddcebbb964a4fb976a8b045db9fa45636fd90b",
+    "refs/heads/release/v0.1.0": "dd20009594be3880dca69d9469a724eb925748b6",
+    "refs/heads/release/v1.0.0": "4e1cfbe004872a2d65295d6f640d07ce7f3eae1f",
+    "refs/tags/v0.1.0": "d99b14d1b3007bfdef1a85c7023a1a0d8582e79f",
+    "refs/tags/v0.2.0": "a8ddcebbb964a4fb976a8b045db9fa45636fd90b"
+  },
+  "worktrees": [
+    {
+      "name": "Projects/santi020k/santi020k-way",
+      "branch": "feature/architecture-page",
+      "head": "7c580272646b34a1ca7af2661d0043c48e907459",
+      "staged_snapshot": null,
+      "working_snapshot": "7c580272646b34a1ca7af2661d0043c48e907459",
+      "files_changed": 0
+    }
+  ],
+  "stashes": []
+}
