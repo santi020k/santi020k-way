@@ -62,8 +62,9 @@ merges the release branch into the task, runs the check on that result, then mov
 forward to exactly the checked commit. Changes to one repository take turns through a lock file.
 
 Clean-up removes a branch or folder only with proof that nothing is lost: its commits are in a release
-branch or `main`, it has no uncommitted files or ignored files that exist only there, and nothing is
-using it. Removed branches are listed with their last commit in `.git/task-removed.log`.
+branch or `main`, it has no uncommitted files, and nothing is using it. Files that Git ignores and that
+exist only in the task's folder move to `.worktrees/<repository>/.kept/` first; well-known build folders
+are skipped. Removed branches are listed with their last commit in `.git/task-removed.log`.
 
 ## Tooling decisions
 

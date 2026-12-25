@@ -32,8 +32,11 @@ Finish each task when it is done, not at the end of the day. Short tasks are wha
 
 - **Uncommitted files in the main folder** block a merge only if it changes the same files. They belong
   to someone else: leave them, say which files are waiting, and keep the task open.
-- **"Kept the folder"** means a program still uses it, or it holds an ignored file that exists nowhere
-  else, such as `.env`. Stop what you started or save the file, then run the command it prints.
+- **"Kept the folder"** means a program still uses it. Stop what you started, then run the command it
+  prints.
+- **"Kept its ignored files"** means the folder is gone, but it had files that Git ignores and that exist
+  nowhere else, such as `.env` or exports. They are in the `.kept` folder it prints. Delete that folder only
+  if you made those files and the project can generate them again. Otherwise tell the owner.
 - **A folder that the app made for this session** stays until the session ends. That is expected.
 - **Only `AGENTS.md` changed, with a Turborepo block:** Turborepo adds it when an agent runs it. Restore the
   file and add `"agentGuidance": false` to `turbo.json` as part of the task.

@@ -4,10 +4,12 @@
 import { spawnSync } from 'node:child_process'
 import {
   appendFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmdirSync,
   rmSync,
   statSync,
@@ -31,6 +33,7 @@ Exit codes: 0 done, 1 refused, 2 conflicts to resolve, 3 merged result needs a c
 const RECENT_HOURS = 24
 const LOCK_WAIT = 90_000
 const WORKTREES = '.worktrees'
+const KEPT = '.kept'
 const OPEN_NEXT = 'Open the next one: git task release release/vX.Y.Z'
 
 // Ignored files that a build, a test run or an install creates again.
@@ -69,7 +72,10 @@ const REGENERATED = new Set([
   '.eslintcache',
   '.og-cache.json',
   'next-env.d.ts',
-  'worker-configuration.d.ts'
+  'worker-configuration.d.ts',
+  'generated',
+  '.godot',
+  '.pawl'
 ])
 
 const REGENERATED_FILE = /\.(?:tsbuildinfo|log)$/u
@@ -385,14 +391,6 @@ const blockersOf = tree => {
 
   if (dirty.length > 0) return [`${plural(dirty.length, 'uncommitted file')}`]
 
-  const only = onlyCopyFiles(tree.folder)
-
-  if (only.length > 0) {
-    const more = only.length > 4 ? ` and ${only.length - 4} more` : ''
-
-    return [`ignored files that exist only there: ${only.slice(0, 4).join(', ')}${more}`]
-  }
-
   return usersOf(tree.folder)
 }
 
@@ -407,11 +405,52 @@ const isRecent = tree => {
   return Date.now() - Math.max(...times) < RECENT_HOURS * 3_600_000
 }
 
+const keptFolder = tree => {
+  const folder = path.join(path.dirname(folderFor('x')), KEPT, (tree.branch ?? path.basename(tree.folder)).replaceAll('/', '-'))
+
+  return existsSync(folder) ? `${folder}-${Date.now()}` : folder
+}
+
+const move = (from, to) => {
+  mkdirSync(path.dirname(to), { recursive: true })
+
+  try {
+    renameSync(from, to)
+  } catch (error) {
+    if (error.code !== 'EXDEV') throw error
+
+    // Another disk
+    cpSync(from, to, { recursive: true, verbatimSymlinks: true })
+
+    rmSync(from, { recursive: true })
+  }
+}
+
+// Git deletes ignored files together with the folder, so files that exist nowhere else move out first.
 const removeFolder = tree => {
   process.chdir(mainFolder())
 
-  // Without --force, Git refuses if anything uncommitted appeared since the checks above.
-  git(['worktree', 'remove', tree.folder])
+  const only = tree.missing ? [] : onlyCopyFiles(tree.folder)
+  const kept = keptFolder(tree)
+
+  for (const file of only) move(path.join(tree.folder, file), path.join(kept, file))
+
+  try {
+    // Without --force, Git refuses if anything uncommitted appeared since the checks above.
+    git(['worktree', 'remove', tree.folder])
+  } catch (error) {
+    for (const file of only) move(path.join(kept, file), path.join(tree.folder, file))
+
+    rmSync(kept, { recursive: true, force: true })
+
+    throw error
+  }
+
+  if (only.length > 0) {
+    say(
+      `Kept its ignored files in ${kept}:`, sample(only), 'Delete that folder if the project can generate them again.'
+    )
+  }
 
   const parent = path.dirname(tree.folder)
 
@@ -732,8 +771,10 @@ const finish = (name, { check }) => {
 
 const describe = ({ name, holder, tree }) => {
   const folder = tree?.missing ? 'its missing folder' : `the folder ${tree?.folder}`
+  const only = tree && !tree.missing ? onlyCopyFiles(tree.folder) : []
+  const saved = only.length > 0 ? `. ${plural(only.length, 'ignored item')} will move to ${KEPT}: ${only.slice(0, 4).join(', ')}` : ''
 
-  return `  ${name}: all in ${holder}${tree ? `, with ${folder}` : ''}`
+  return `  ${name}: all in ${holder}${tree ? `, with ${folder}` : ''}${saved}`
 }
 
 const clean = (names, { apply }) => {

@@ -250,30 +250,47 @@ describe('git task', { concurrency: 8 }, () => {
     assert.ok(existsSync(path.join(folder, 'new.txt')))
   })
 
-  test('keeps a folder with an ignored file that exists only there', async t => {
+  test('saves ignored files that exist only in the task folder', async t => {
     const { ok, commit, start, repo } = await setup(t)
     const folder = await start('feat/secret')
+    const kept = path.join(path.dirname(folder), '.kept/feat-secret')
 
     await commit('a.txt', 'a', folder)
 
+    // Git ignores all of these. Only the last two are worth keeping.
+    writeFileSync(path.join(repo, '.git/info/exclude'), 'node_modules\n.env*\noutputs\n')
+
     mkdirSync(path.join(folder, 'node_modules/x'), { recursive: true })
+
+    mkdirSync(path.join(folder, 'outputs/december'), { recursive: true })
 
     writeFileSync(path.join(folder, 'node_modules/x/index.js'), '')
 
+    writeFileSync(path.join(repo, '.env.shared'), 'SAME=1')
+
+    writeFileSync(path.join(folder, '.env.shared'), 'SAME=1')
+
     writeFileSync(path.join(folder, '.env'), 'ONLY=here')
 
-    assert.match(await ok(['task', 'finish'], folder), /Kept the folder and branch: ignored files that exist only there: \.env/u)
+    writeFileSync(path.join(folder, 'outputs/december/post.zip'), 'zip')
 
-    assert.ok(existsSync(path.join(repo, 'a.txt')), 'the work still lands')
+    const text = await ok(['task', 'finish'], folder)
 
-    // The same file in the main folder is a copy, so nothing would be lost.
-    writeFileSync(path.join(repo, '.env'), 'ONLY=here')
+    assert.match(text, /Kept its ignored files in .*\.kept\/feat-secret/u)
 
-    await ok(['task', 'clean', 'feat/secret', '--apply'])
+    assert.match(text, /Removed the folder and the branch feat\/secret/u)
 
     assert.ok(!existsSync(folder))
 
-    assert.equal(readFileSync(path.join(repo, '.env'), 'utf8'), 'ONLY=here')
+    assert.equal(readFileSync(path.join(kept, '.env'), 'utf8'), 'ONLY=here')
+
+    assert.equal(readFileSync(path.join(kept, 'outputs/december/post.zip'), 'utf8'), 'zip')
+
+    assert.ok(!existsSync(path.join(kept, 'node_modules')))
+
+    assert.ok(!existsSync(path.join(kept, '.env.shared')), 'the main folder has the same file')
+
+    assert.ok(existsSync(path.join(repo, 'a.txt')))
   })
 
   test('keeps a folder that a program is using', async t => {
