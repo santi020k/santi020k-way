@@ -1,0 +1,32 @@
+# How work moves in every project
+
+These rules apply to every repository here. For branches, local commits and clean-up they replace what a
+project's own `AGENTS.md` says. For everything else, the project's file comes first.
+
+## One release branch
+
+Each repository has one open release branch. All work starts from it and merges back into it, so nothing
+waits in a side branch and later work already contains it.
+
+1. Before changing files, run `git task start <type>/<short-title>` in the repository. Work only in the
+   folder it prints.
+2. Commit there as you go. The owner has authorized local commits on task branches in every project.
+   This is the explicit authorization that the Commitprompt section asks for.
+3. When the task is done and checked, run `git task finish --check "<the project's check>"` in that
+   folder. It merges the task into the release branch and removes the folder and the branch.
+
+A task is not done until it is in the release branch and its folder is gone. If that isn't possible, say
+what is blocking it.
+
+- Work without `git task start` only if the owner asks for it, or if you are continuing uncommitted work
+  that is already in the main folder.
+- Changes you didn't make belong to someone else. Don't revert, stash, format, stage, commit or remove
+  them. Never use `--force` to finish or clean.
+- Don't switch the main folder to another branch.
+- If `git task` says that no release branch is open or that there are several, ask the owner which
+  version takes new work.
+- Ask before pushing, merging into `main`, publishing, deploying, or removing another session's branches
+  or folders.
+
+The `merge-into-release` skill explains conflicts, merging everything and cleaning up. Run
+`git task --help` for the commands.

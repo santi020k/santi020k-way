@@ -12,6 +12,7 @@
     "audit:releases": "node scripts/audit-release-workflows.mjs",
     "commit": "commitprompt",
     "hooks:install": "node scripts/install-quality-hooks.mjs",
+    "link": "node scripts/link.mjs",
     "prepare": "node scripts/install-quality-hooks.mjs --automatic",
     "pre-commit": "pnpm check:policy && pnpm lint && pnpm typecheck && pnpm format:check",
     "pre-push": "pnpm verify",
