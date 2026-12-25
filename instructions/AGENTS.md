@@ -29,4 +29,4 @@ what is blocking it.
   or folders.
 
 The `merge-into-release` skill explains conflicts, merging everything and cleaning up. Run
-`git task --help` for the commands.
+`git task help` for the commands.
