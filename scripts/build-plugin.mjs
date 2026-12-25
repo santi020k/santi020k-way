@@ -1,7 +1,4 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-
-import { build } from 'esbuild'
 
 const root = new URL('../', import.meta.url)
 
@@ -27,8 +24,6 @@ for (const host of ['codex', 'claude']) {
   const marketplace = new URL(`${host}/`, output)
   const plugin = new URL('santi020k-way/', marketplace)
 
-  await mkdir(new URL('runtime/data/', plugin), { recursive: true })
-
   const metadata = {
     name: 'santi020k-way',
     version: pkg.version,
@@ -43,30 +38,6 @@ for (const host of ['codex', 'claude']) {
     ...metadata
   })
 
-  await json(new URL('mcp.json', plugin), {
-    $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
-    mcpServers: {
-      'santi020k-way': {
-        type: 'stdio',
-        command: 'node',
-        args: ['./runtime/cli.mjs', 'mcp'],
-        cwd: './'
-      }
-    }
-  })
-
-  const launch =
-    host === 'claude' ?
-      {
-        command: 'node',
-        args: ['${CLAUDE_PLUGIN_ROOT}/runtime/cli.mjs', 'mcp']
-      } :
-      { command: 'node', args: ['runtime/cli.mjs', 'mcp'], cwd: './' }
-
-  await json(new URL('.mcp.json', plugin), {
-    mcpServers: { 'santi020k-way': launch }
-  })
-
   await json(
     new URL(
       host === 'claude' ?
@@ -75,7 +46,6 @@ for (const host of ['codex', 'claude']) {
     ), {
       ...metadata,
       skills: './skills/',
-      mcpServers: './.mcp.json',
       ...(host === 'codex' ?
         { interface: {
           displayName: 'The santi020k Way',
@@ -120,12 +90,14 @@ for (const host of ['codex', 'claude']) {
 
   for (const skill of await readdir(new URL('skills/', root))) {
     const folder = new URL(`skills/${skill}/`, plugin)
+    const source = new URL(`skills/${skill}/`, root)
+
+    await cp(source, folder, { recursive: true })
+
+    // Skills that cite the standards carry their own copy, so they work without this repository.
+    if (!(await readFile(new URL('SKILL.md', source), 'utf8')).includes('](references/')) continue
 
     await mkdir(new URL('references/', folder), { recursive: true })
-
-    await cp(
-      new URL(`skills/${skill}/SKILL.md`, root), new URL('SKILL.md', folder)
-    )
 
     for (const entry of catalog.entries)
       await writeFile(
@@ -133,21 +105,5 @@ for (const host of ['codex', 'claude']) {
       )
   }
 
-  await cp(
-    new URL('packages/way/dist/data/catalog.json', root), new URL('runtime/data/catalog.json', plugin)
-  )
-
   await cp(new URL('LICENSE', root), new URL('LICENSE', plugin))
-
-  await build({
-    entryPoints: [fileURLToPath(new URL('packages/way/src/cli.ts', root))],
-    outfile: fileURLToPath(new URL('runtime/cli.mjs', plugin)),
-    bundle: true,
-    platform: 'node',
-    target: 'node22.22.3',
-    format: 'esm',
-    banner: {
-      js: 'import { createRequire as wayCreateRequire } from \'node:module\'; const require = wayCreateRequire(import.meta.url);'
-    }
-  })
 }

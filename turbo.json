@@ -1,13 +1,13 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "agentGuidance": false,
   "globalDependencies": [
     "standards/**",
     "docs/**",
     "skills/**",
     "templates/**",
     "scripts/build-*.mjs",
-    "scripts/lib/website-sources.mjs",
-    "scripts/finalize-cli.mjs"
+    "scripts/lib/website-sources.mjs"
   ],
   "tasks": {
     "build": {

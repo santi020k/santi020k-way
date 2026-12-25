@@ -64,7 +64,7 @@ test('theme and keyboard code tabs remain usable', async ({ page }) => {
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', before === 'dark' ? 'light' : 'dark')
 
-  const tabs = page.getByRole('tablist', { name: 'Agent setup commands' })
+  const tabs = page.getByRole('tablist', { name: 'Plugin installation commands' })
 
   await tabs.getByRole('tab', { name: 'Codex', exact: true }).focus()
 

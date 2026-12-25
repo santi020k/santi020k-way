@@ -20,7 +20,7 @@ Shared design language, library choices, architecture decisions, and working agr
 Santiago-owned projects—available to Codex, Claude Code, and people from the same versioned sources.
 
 Read the guides at [way.santi020k.com](https://way.santi020k.com), explore the
-[public source](https://github.com/santi020k/santi020k-way), or download the CLI and agent plugins
+[public source](https://github.com/santi020k/santi020k-way), or download the agent plugins
 from [GitHub Releases](https://github.com/santi020k/santi020k-way/releases).
 Publication and deployment follow the [release plan](docs/release-v0.2.0.md).
 
@@ -41,10 +41,6 @@ Requires Node >=22.22.3 and pnpm 10.34.3.
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm way list
-pnpm way search "design"
-pnpm way read packages
-pnpm way backups codex
 pnpm dev
 ```
 
@@ -69,31 +65,48 @@ environment and Infisical OIDC; see the [release plan](docs/release-v0.2.0.md) f
 ## Add it to your agent
 
 ```sh
-# Preview first; writes require the approval hash from this preview.
-pnpm way setup codex
-pnpm way setup claude
+pnpm run link
+```
 
-# Install the generated Codex plugin marketplace.
+This links the shared rules in `instructions/AGENTS.md` and the `merge-into-release` skill into Claude
+Code, Codex, Zed and Antigravity, and adds the `git task` command. The files stay in this checkout, so an
+edit here reaches every tool. It skips any file it did not create, and `pnpm run link --remove` undoes it.
+Your model, permissions, trusted directories, credentials and other settings are not touched.
+
+The build, review and release skills come with their own copy of the standards, as a plugin:
+
+```sh
+# Codex
 codex plugin marketplace add ./packages/plugin/dist/codex
 codex plugin add santi020k-way@santi020k-way
 
-# Load the Claude Code plugin for a session.
+# Claude Code, for one session
 claude --plugin-dir ./packages/plugin/dist/claude/santi020k-way
 ```
 
-The plugin supplies build, review and release skills plus a read-only MCP server. Its tools search
-and retrieve the packaged standards without reading arbitrary files or sending your code anywhere.
-The CLI separately manages global instructions with preview, backup and rollback. Your model,
-permissions, trusted directories, credentials and other runtime settings remain local. Optional
-MCP-only examples live in `config/`; avoid registering the server twice.
+## Merge every task into one release branch
+
+Each repository has one open release branch. Every task starts from it and merges back into it, so work
+does not wait in side branches.
+
+```sh
+git task start feat/short-title        # new branch and folder, from the release branch
+git task finish --check "pnpm check"   # merge, check, then remove the folder and the branch
+git task status                        # open tasks, and files that two of them change
+git task clean                         # finished work that can be removed; add --apply to remove it
+```
+
+It never pushes, rewrites commits or forces a removal. The
+[skill](skills/merge-into-release/SKILL.md) covers conflicts and choosing the release branch.
 
 ## Workspace
 
 | Location              | Responsibility                                                                 |
 | --------------------- | ------------------------------------------------------------------------------ |
 | `standards/`          | Shared guidance, original global policy, scoped decisions and catalog metadata |
-| `packages/way/`       | `@santi020k/way`: CLI, typed catalog, read-only MCP and safe instruction setup |
-| `skills/`             | Focused source workflows for build, review and release                         |
+| `packages/way/`       | `@santi020k/way`: the typed catalog that the plugins and the website read      |
+| `instructions/`       | The short rules that every agent on the computer loads                         |
+| `skills/`             | Focused workflows for build, review, release and merging into a release branch |
 | `packages/plugin/`    | Generated Codex and Claude marketplace distributions                           |
 | `apps/website/`       | Astro documentation site using Lumen and Theme                                 |
 | `docs/`, `templates/` | Existing engineering standards, reusable templates and release guidance        |

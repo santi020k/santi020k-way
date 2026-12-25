@@ -91,13 +91,13 @@
   {
     "id": "agent-configuration",
     "title": "Agent configuration",
-    "summary": "Global entry points, safe setup, versioned references, and local runtime settings.",
+    "summary": "One shared instruction file for every agent, project files, and local runtime settings.",
     "kind": "standard",
     "source": "standards/agent-configuration.md",
-    "tags": ["codex", "claude", "setup", "configuration", "rollback"],
+    "tags": ["codex", "claude", "zed", "antigravity", "configuration"],
     "scope": "Santiago-owned projects; project-specific instructions take precedence",
     "status": "accepted",
-    "reviewedAt": "2026-10-12"
+    "reviewedAt": "2026-12-25"
   },
   {
     "id": "quality",
@@ -149,20 +149,20 @@
     "summary": "Why Way uses a local catalog, generated plugins, and a Turborepo.",
     "kind": "decision",
     "source": "standards/decisions/0001-shared-sources.md",
-    "tags": ["architecture", "turbo", "mcp", "plugins"],
+    "tags": ["architecture", "turbo", "plugins"],
     "scope": "The santi020k Way",
     "status": "accepted",
-    "reviewedAt": "2026-10-12"
+    "reviewedAt": "2026-12-25"
   },
   {
     "id": "0002-local-configuration",
     "title": "Keep machine configuration local",
-    "summary": "Why setup preserves user content and uses reviewed, reversible changes.",
+    "summary": "Why setup links shared files and leaves your own files and settings alone.",
     "kind": "decision",
     "source": "standards/decisions/0002-local-configuration.md",
-    "tags": ["architecture", "setup", "rollback", "privacy"],
+    "tags": ["architecture", "setup", "privacy"],
     "scope": "The santi020k Way",
     "status": "accepted",
-    "reviewedAt": "2026-10-12"
+    "reviewedAt": "2026-12-25"
   }
 ]

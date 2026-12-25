@@ -55,7 +55,6 @@ if (existing.ok) {
   const expected = [
     `santi020k-way-codex-${pkg.version}.tgz`,
     `santi020k-way-claude-${pkg.version}.tgz`,
-    `santi020k-way-${pkg.version}.tgz`,
     'SHA256SUMS'
   ]
 
@@ -99,32 +98,6 @@ if (existing.ok) {
   )
 }
 
-if (process.env.WAY_PUBLISH_NPM === 'true') {
-  const response = await fetch(
-    `https://registry.npmjs.org/@santi020k%2fway/${pkg.version}`
-  )
-
-  if (response.ok) {
-    const metadata = await response.json()
-
-    if (metadata.gitHead !== commit)
-      throw new Error(
-        'Existing npm version has different or missing source provenance.'
-      )
-
-    console.log('Matching npm version already exists; leaving it unchanged.')
-  } else if (response.status === 404) {
-    execFileSync('npm', ['publish', '--provenance', '--access', 'public'], {
-      cwd: 'packages/way',
-      stdio: 'inherit'
-    })
-  } else {
-    throw new Error(
-      `Cannot verify npm release state (HTTP ${response.status}).`
-    )
-  }
-}
-
 if (existing.status === 404) {
   execFileSync(
     'gh', [
@@ -139,7 +112,6 @@ if (existing.status === 404) {
       'packages/way/CHANGELOG.md',
       `dist/santi020k-way-codex-${pkg.version}.tgz`,
       `dist/santi020k-way-claude-${pkg.version}.tgz`,
-      `dist/santi020k-way-${pkg.version}.tgz`,
       'dist/SHA256SUMS'
     ], { stdio: 'inherit' }
   )
@@ -160,20 +132,5 @@ const publishedTag =
 
 if (publishedTag?.split('\t')[0] !== commit)
   throw new Error('Post-release tag verification failed.')
-
-if (process.env.WAY_PUBLISH_NPM === 'true') {
-  const metadata = await fetch(
-    `https://registry.npmjs.org/@santi020k%2fway/${pkg.version}`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15000)
-    }
-  )
-
-  if (!metadata.ok || (await metadata.json()).gitHead !== commit) {
-    throw new Error(
-      'Post-release npm provenance is not yet verifiable. Inspect registry state before retrying.'
-    )
-  }
-}
 
 console.log(`Verified immutable release ${tag} at ${commit}.`)

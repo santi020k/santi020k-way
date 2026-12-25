@@ -22,10 +22,6 @@ for (const host of ['codex', 'claude']) {
   archives.push(name)
 }
 
-execFileSync('pnpm', ['--dir', fileURLToPath(new URL('packages/way/', root)), 'pack', '--pack-destination', fileURLToPath(output)], { stdio: 'inherit' })
-
-archives.push(`santi020k-way-${pkg.version}.tgz`)
-
 const sums = await Promise.all(archives.map(async name => {
   const content = await readFile(new URL(name, output))
 

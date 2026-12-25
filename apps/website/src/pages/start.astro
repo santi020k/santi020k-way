@@ -3,33 +3,22 @@ import { Code, CodeTabs, Icon } from '@santi020k/lumen-astro'
 import { readCatalog } from '@santi020k/way/catalog'
 
 import Base from '../layouts/Base.astro'
-
-const setup = ['codex', 'claude'].map(agent => ({
-  value: agent,
-  label: agent === 'codex' ? 'Codex' : 'Claude Code',
-  language: 'bash',
-  code: [
-    `pnpm way setup ${agent}`,
-    '# Review the preview, then use its exact approval hash:',
-    `pnpm way setup ${agent} --apply <preview-hash>`
-  ].join('\n')
-}))
 ---
 
 <Base
   title="Get started"
-  description="Preview and install shared guidance for Codex and Claude Code, connect the local MCP catalog, and keep a verified rollback path."
+  description="Connect Claude Code, Codex, Zed and Antigravity to one set of shared rules, add the skills, and merge every task into one release branch."
 >
   <header class="page-intro">
-    <p class="eyebrow">Start with a preview</p>
+    <p class="eyebrow">One checkout, every agent</p>
     <h1>
       Your workflow.
       <br />
       <em>A shared foundation.</em>
     </h1>
     <p class="lead">
-      Install the guidance you can inspect. Keep your personal settings and
-      choose when to update.
+      Link the guidance you can inspect. Keep your personal settings and undo
+      it whenever you want.
     </p>
   </header>
   <div class="guide-steps">
@@ -38,41 +27,40 @@ const setup = ['codex', 'claude'].map(agent => ({
       <h2>Prepare the local release.</h2>
       <p>
         Build version {readCatalog().version} from the Way repository, or download
-        its archives from GitHub Releases. To build locally,
-        install the locked dependencies and build the CLI, both plugin
-        distributions, and this website. Node 22.22.3 or newer and pnpm 10.34.3
+        the plugin archives from GitHub Releases. To build locally,
+        install the locked dependencies and build both plugin
+        distributions and this website. Node 22.22.3 or newer and pnpm 10.34.3
         are required.
       </p>
       <Code
         variant="block"
         copy
-        code={'pnpm install --frozen-lockfile\npnpm build\npnpm way list'}
+        code={'pnpm install --frozen-lockfile\npnpm build'}
         language="bash"
       />
     </section>
     <section>
-      <span class="row-number">02 / Add your working agreements</span>
-      <h2>Review before changing anything.</h2>
+      <span class="row-number">02 / Share the working agreements</span>
+      <h2>One file for every tool.</h2>
       <p>
-        The first command previews the managed instructions and local reference
-        paths. The second applies the exact preview. Existing text outside the
-        Way section is preserved; model, permission, trust, and credential
-        settings stay local.
+        This links the shared rules and the release-branch skill into Claude Code,
+        Codex, Zed, and Antigravity, and adds the <code>git task</code> command.
+        The files stay in your checkout, so one edit reaches every tool. Models,
+        permissions, trusted folders, and credentials are not touched.
       </p>
-      <CodeTabs items={setup} ariaLabel="Agent setup commands" />
+      <Code variant="block" copy code="pnpm run link" language="bash" />
       <p class="callout">
-        Already have extensive global instructions? The first install preserves
-        them. Compare overlapping guidance deliberately before removing your old
-        rules.
+        Already have global instructions? The script skips any file it did not
+        create and tells you which one. Compare them before you replace your own.
       </p>
     </section>
     <section>
-      <span class="row-number">03 / Connect the plugin</span>
-      <h2>Bring the catalog into the conversation.</h2>
+      <span class="row-number">03 / Add the plugin</span>
+      <h2>Bring the standards into the conversation.</h2>
       <p>
-        The generated packages include three skills and a self-contained,
-        read-only MCP server. Choose your agent’s local distribution; no npm
-        publication or hosted service is required.
+        The generated packages include the build, review, release, and
+        release-branch skills, with their own copy of the standards. Choose your
+        agent’s local distribution; no hosted service is required.
       </p>
       <CodeTabs
         ariaLabel="Plugin installation commands"
@@ -98,20 +86,18 @@ const setup = ['codex', 'claude'].map(agent => ({
       </p>
     </section>
     <section>
-      <span class="row-number">04 / Keep a way back</span>
-      <h2>Updates are reversible.</h2>
+      <span class="row-number">04 / Work on one release branch</span>
+      <h2>Start, finish, and leave nothing behind.</h2>
       <p>
-        Setup returns a backup ID. Rollback previews the restoration and refuses
-        to overwrite instructions edited since installation. Add{' '}
-        <code>--home /absolute/path</code> to test either agent in a separate
-        directory.
+        Each task gets its own folder from the release branch. Finishing merges
+        it back once your check passes, then removes the folder and the branch.
+        It never pushes or forces a removal. To undo the setup, run{' '}
+        <code>pnpm run link --remove</code>.
       </p>
       <Code
         variant="block"
         copy
-        code={
-          'pnpm way rollback codex --backup <backup-id>\npnpm way rollback codex --backup <backup-id> --apply <preview-hash>'
-        }
+        code={'git task start feat/short-title\ngit task finish --check "pnpm check"'}
         language="bash"
       />
       <a class="text-action" href="/standards/agent-configuration/">

@@ -3,15 +3,17 @@
 - Status: accepted
 - Scope: Agent setup in The santi020k Way
 - Owner: Santiago Molina
-- Date: 2026-10-12
+- Date: 2026-10-12, revised 2026-12-25
 - Supersedes: none
 
 ## Decision
 
-Manage an explicitly delimited global instruction block, install immutable versioned references, and preserve user content around the block. Require a preview hash before changes and retain a private rollback receipt. Detect modifications between preview and apply and reject edited managed content.
+Link the shared instructions and skills from this checkout into each agent's home folder. Never replace a file, link, or Git alias that the link script did not create, and undo only its own links.
 
-Runtime permission settings, model preferences, trust decisions, integrations, credentials, and histories are outside the installer's write scope. Provide optional configuration examples without installing them automatically.
+Runtime permission settings, model preferences, trust decisions, integrations, credentials, and histories are outside the script's write scope.
 
 ## Consequences
 
-The user can review, update, and roll back guidance independently from their agent's runtime. Existing full global instructions may overlap on first adoption; migrating or deleting them is a separate deliberate edit. Rollback refuses to erase later changes to the target file. Reference snapshots remain available for earlier receipts and are not automatically garbage-collected.
+Every tool reads the same file, and an edit reaches them all at once. Git holds the history, so going back is a normal revert. The checkout must stay in place; run the script again after moving it.
+
+The first version copied a managed block into each agent's file, with approval hashes, backups, and rollback receipts. It was removed on 2026-12-25, because links leave no copies to update or restore.

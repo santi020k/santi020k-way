@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { readCatalog } from '../packages/way/dist/catalog.js'
-import { exerciseServer } from '../packages/way/test-support/mcp.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const catalog = readCatalog()
@@ -93,23 +92,16 @@ try {
       }
     }
 
-    const configuration = JSON.parse(await readFile(join(plugin, '.mcp.json'), 'utf8'))
-    const server = configuration.mcpServers['santi020k-way']
+    assert.deepEqual((await readdir(join(plugin, 'skills'))).sort(), (await readdir(join(root, 'skills'))).sort())
 
-    assert.equal(server.command, 'node')
+    const script = 'skills/merge-into-release/scripts/git-task.mjs'
 
-    const executable = server.args[0].replace('${CLAUDE_PLUGIN_ROOT}', plugin)
-
-    await exerciseServer(host === 'codex' ? join(plugin, executable) : executable, plugin)
+    assert.equal(await readFile(join(plugin, script), 'utf8'), await readFile(join(root, script), 'utf8'))
   }
-
-  const cli = await readFile(join(root, 'packages/way/dist/cli.js'), 'utf8')
-
-  assert.ok(cli.startsWith('#!/usr/bin/env node\n'), 'Published CLI must be executable')
 
   for (const path of ['README.md', 'LICENSE']) assert.ok(await readFile(join(root, 'packages/way', path), 'utf8'))
 
-  console.log('Catalog provenance, portable skills, executable CLI, and isolated MCP bundles passed.')
+  console.log('Catalog provenance and portable skills passed.')
 } finally {
   await rm(sandbox, { recursive: true, force: true })
 }

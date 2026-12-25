@@ -8,18 +8,17 @@ Codex global guidance. Each record declares its scope, owning source, review dat
 retains the full source policy. Edit the closest canonical source, then rebuild. A reference's
 review date describes the guidance, not the current version of a referenced library.
 
-`packages/way` validates the generated catalog, exposes typed queries, runs the read-only stdio
-MCP server, and manages local instructions. `scripts/build-catalog.mjs` creates its JSON artifact
+`packages/way` validates and exposes the generated catalog. It is a private workspace package for the
+plugin build and the website. `scripts/build-catalog.mjs` creates its JSON artifact
 and an internal generated module so both Node and Astro bundle the same source safely.
 `packages/way/src/catalog-schema.ts` owns shared build/runtime validation: safe IDs and relative
 Markdown sources, unique identities, a required core entry, ISO review dates, and verified
 SHA-256 hashes. Hashes use the schema-normalized entry order so build and runtime agree.
 
-`skills/way-build`, `skills/way-review`, and `skills/way-release` hold task workflows. The plugin
-builder materializes their linked references from the catalog; generated copies are never edited
-by hand. `packages/plugin/dist/{codex,claude}` contains complete local marketplaces with portable
-manifests, host adapters, skills, and bundled MCP runtimes. The Claude adapter expands
-`CLAUDE_PLUGIN_ROOT`; Codex resolves its working directory from the installed plugin.
+`skills/way-build`, `skills/way-review`, `skills/way-release`, and `skills/merge-into-release` hold task
+workflows. The plugin builder copies each folder and adds the linked references from the catalog to
+the skills that cite them; generated copies are never edited by hand. `packages/plugin/dist/{codex,claude}` contains complete local marketplaces with portable
+manifests, host adapters, and skills.
 
 `apps/website` renders the same catalog with Astro, Lumen, and Theme. It includes search, source
 provenance, architecture decisions, installation examples, light/dark themes and canonical
@@ -28,7 +27,7 @@ needed to run it. Catalog links resolve from each document’s owning source to 
 so the same Markdown remains navigable in the repository. Documentation templates are served
 as downloads rather than broken repository-relative links.
 The architecture page traces authoring, catalog validation, and delivery in reading order, then
-explains read-only retrieval versus explicit CLI setup and links to the accepted decisions. Its
+explains reading versus linking and links to the accepted decisions. Its
 flow stacks on small screens and uses ordinary links without additional client JavaScript.
 Source and download directories are regenerated from scratch so retired catalog entries and
 templates are removed on incremental builds; other public assets remain intact.
@@ -42,38 +41,29 @@ Lumen and Theme sites. Keep 44px link targets, visible current-route cues, and r
 
 ## Global configuration ownership
 
-`way setup` previews a small managed instruction section and hashed local references. `--apply`
-requires the matching preview hash. Changed instructions receive a private backup receipt;
-rollback is conditional on the current file still matching the installed version. An edited
-managed section is rejected, while personal text outside the section survives updates. Existing
-references must be regular files of the expected byte size before content comparison, including
-during a no-op update. Pipes and other special files are rejected without blocking the installer. Symlink paths are
-refused and writes are serialized by a local lock. If a process is killed, inspect the directory
-and remove its stale `.way-setup.lock` only after confirming no installer remains running.
-Instruction replacement preserves the original file permissions even under a restrictive process
-umask; backup receipts and new references remain private.
+`instructions/AGENTS.md` holds the short rules that every agent loads in every project. `pnpm run link`
+connects it to Claude Code, Codex, Zed and Antigravity with symbolic links, together with the
+`merge-into-release` skill, and adds the global `git task` alias. The linked files stay in this
+checkout, so there is no second copy to update, and Git keeps their history.
 
-`way backups <agent>` discovers receipt IDs and creation times without returning saved instruction
-text. It validates receipts, rejects symlinks and unsupported file sizes, filters by agent, and
-reports whether the current target still matches each recorded installation. Listing never writes
-or takes an installer lock. Its availability flag is a snapshot; rollback still requires a fresh
-preview and rechecks the target under the existing write lock.
+The script skips a file, link or alias it did not create, and reports it. `pnpm run link --remove` takes
+away only its own links. It never writes models, permissions, trusted directories, integrations or
+credentials. Repository checks use temporary home folders, never the real ones. Run it again after
+moving the checkout.
 
-First installation preserves existing guidance, including its size. Santiago's captured global
-file exceeds the default Codex 32 KiB combined instruction budget. Review and manually retire
-superseded personal text after making a backup; the installer never silently removes it.
-Runtime settings are deliberately separate. `config/` contains optional MCP-only examples;
-merge the relevant section manually, or install the plugin that supplies it. Use only one MCP
-registration per host. No real agent home is modified by repository validation.
-Both existing and proposed instruction files must fit the supported 1 MiB limit. Setup rejects an
-oversized proposal during preview, before creating references or backups, so installed files remain
-readable by updates and rollback. Invalid UTF-8 is rejected before instruction writes; UTF-8 BOMs,
-non-ASCII text and existing line endings round-trip unchanged. Rollback accepts only regular,
-bounded receipt files with valid hashes, timestamps, ordinary permission bits and restored content
-within the instruction size limit. These checks validate receipt structure, not authenticity;
-backup receipts must remain private and trusted. Rollback and backup discovery share receipt
-validation and report malformed receipts without forwarding parser diagnostics that may contain
-private instruction text. Backup discovery hashes the current instructions once per listing.
+Keep the shared rules short: every session pays for them. Codex reads at most 32 KiB of combined
+instructions by default.
+
+## Tasks and the release branch
+
+`skills/merge-into-release/scripts/git-task.mjs` is the `git task` command. It has no dependencies, so it
+works in every repository. A task gets its own branch and worktree from the open release branch. Finishing
+merges the release branch into the task, runs the check on that result, then moves the release branch
+forward to exactly the checked commit. Changes to one repository take turns through a lock file.
+
+Clean-up removes a branch or folder only with proof that nothing is lost: its commits are in a release
+branch or `main`, it has no uncommitted files or ignored files that exist only there, and nothing is
+using it. Removed branches are listed with their last commit in `.git/task-removed.log`.
 
 ## Tooling decisions
 
@@ -98,8 +88,7 @@ behavioral tests, builds, artifact checks, and non-code formatting. Astro warnin
 type-check gate. `pnpm verify` adds browser tests and versioned release archives; it is the shared
 pre-push and GitHub Actions completion gate. `pnpm test:browser` covers representative routes,
 WCAG checks, responsive overflow, search, theme persistence, keyboard tabs, mobile navigation,
-focus return, no-JavaScript navigation, and footer links. Generated plugin
-MCP servers are exercised from isolated directories without repository dependencies.
+focus return, no-JavaScript navigation, and footer links.
 Browser tests start a fresh worktree-local preview on port 4329 (`WAY_TEST_PORT` overrides it);
 the `--ignore-lock` option prevents Astro from auto-backgrounding in agent environments so
 Playwright owns server cleanup. Tests refuse occupied ports and verify the rendered package version to catch stale previews.
@@ -113,7 +102,7 @@ Generated copies cannot introduce duplicate findings or replace source metadata 
 Release-workflow audits parse YAML and inspect each Changesets action's own `with` mapping.
 Every action needs a nonempty `version` or `version-script` command; unrelated action inputs,
 Node runtime settings and commented commands cannot hide a missing command. The development-only
-`yaml` parser handles block and flow mappings without adding runtime dependencies to the CLI.
+`yaml` parser handles block and flow mappings.
 
 ## Hook and delivery ownership
 
@@ -136,4 +125,5 @@ production job. Release publication calls it too. This avoids duplicate main-pus
 keeping deployment credentials out of validation jobs. Deployment and release rebuild their own
 checkout after validation; no untrusted PR artifacts are promoted into production. Production
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
-remain an explicit workflow dispatch because package publication has a separate approval boundary.
+remain an explicit workflow dispatch because publication has a separate approval boundary. They attach
+the two plugin archives to a GitHub Release; nothing is published to npm.

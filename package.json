@@ -30,7 +30,6 @@
     "format": "pnpm --filter @santi020k/way build && eslint . --fix --max-warnings=0 && prettier --write \"**/*.{md,json,yml,yaml,css}\"",
     "format:check": "prettier --check \"**/*.{md,json,yml,yaml,css}\"",
     "changeset": "changeset",
-    "way": "node packages/way/dist/cli.js",
     "package:release": "node scripts/package-release.mjs"
   },
   "engines": {
@@ -45,7 +44,6 @@
     "@santi020k/eslint-config-astro": "3.0.0",
     "@santi020k/eslint-config-basic": "3.0.0",
     "@types/node": "22.20.5",
-    "esbuild": "0.28.2",
     "eslint": "10.12.0",
     "prettier": "3.9.10",
     "prettier-plugin-astro": "1.1.1",
