@@ -7,6 +7,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -21,6 +22,7 @@ const HELP = `One release branch per repository. Every task starts from it and m
 
   git task start <branch>     New folder and branch from the release branch
   git task status             Open tasks, and files that more than one task changes
+  git task audit              Check for leftover work after finishing. Read-only, exits 1 if any remains
   git task finish [branch]    Merge the task into the release branch, then remove its folder and branch
   git task clean [name...]    List finished branches and folders. Add --apply to remove them
   git task release [name]     Show the release branch, choose one, or open the next one
@@ -378,9 +380,23 @@ const sameInMain = (file, folder) => {
   }
 }
 
-const onlyCopyFiles = folder => list(tryGit(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'], folder).out)
-  .filter(file => !file.split('/').some(part => REGENERATED.has(part)) && !REGENERATED_FILE.test(file))
-  .filter(file => !sameInMain(file, folder))
+const onlyCopyFiles = folder => {
+  const result = tryGit(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'], folder)
+
+  if (!result.ok) throw new Stop(`Could not check ignored files in ${folder}: ${result.err}`)
+
+  // Git can return both an ignored directory and a nested directory. Moving the parent
+  // already preserves its children, regardless of the order in which Git listed them.
+  const files = new Set(list(result.out).filter(file => !file.split('/').some(part => REGENERATED.has(part)) && !REGENERATED_FILE.test(file)))
+
+  return [...files].filter(file => {
+    for (let at = file.indexOf('/'); at !== -1 && at < file.length - 1; at = file.indexOf('/', at + 1)) {
+      if (files.has(file.slice(0, at + 1))) return false
+    }
+
+    return !sameInMain(file, folder)
+  })
+}
 
 const blockersOf = tree => {
   if (tree.missing) return []
@@ -554,6 +570,60 @@ const start = (branch, { into }) => {
       'Other open tasks. Stay out of their files, see git task status:', sample(others.map(task => `${task.branch}: ${plural(task.files.size, 'file')}`))
     )
   }
+}
+
+const audit = () => {
+  const releaseName = releaseBranch()
+  const home = defaultBranch()
+  const findings = []
+  const trees = worktrees()
+  const tasks = path.dirname(folderFor('x'))
+
+  if (trees[0].branch !== releaseName) findings.push(`Primary folder is on ${trees[0].branch ?? 'a detached commit'}. Expected ${releaseName}.`)
+
+  for (const branch of branches()) {
+    if (branch === releaseName || branch === home) continue
+
+    const ahead = count(`${releaseName}..${branch}`)
+
+    findings.push(`Branch ${branch} has ${plural(ahead, 'commit')} outside ${releaseName}.`)
+  }
+
+  for (const tree of trees) {
+    if (!tree.main) findings.push(`Worktree ${tree.folder} (${tree.branch ?? tree.head}).`)
+
+    if (tree.missing) continue
+
+    const dirty = git(['status', '--porcelain', '--untracked-files=normal'], tree.folder)
+    const hidden = list(git(['ls-files', '-v', '-z'], tree.folder)).filter(entry => /^[a-zS] /u.test(entry))
+
+    if (dirty) findings.push(`Uncommitted work in ${tree.folder}.`)
+
+    if (hidden.length) findings.push(`Hidden index entries in ${tree.folder}: ${hidden.length}.`)
+  }
+
+  const stashes = git(['stash', 'list', '--format=%gd']).split('\n').filter(Boolean)
+  const refs = git(['for-each-ref', '--format=%(refname)', 'refs/backup', 'refs/backups', 'refs/snapshots'])
+
+  if (stashes.length) findings.push(`Stashes: ${stashes.length}.`)
+
+  if (refs) findings.push(`Backup or snapshot refs: ${refs.split('\n').join(', ')}.`)
+
+  if (existsSync(tasks)) {
+    for (const entry of readdirSync(tasks)) {
+      const folder = path.join(tasks, entry)
+
+      if (trees.some(tree => tree.folder === folder)) continue
+
+      if (entry === KEPT && statSync(folder).isDirectory() && !readdirSync(folder).length) continue
+
+      findings.push(`Review leftover path ${folder}.`)
+    }
+  }
+
+  if (findings.length) throw new Stop(['Review before handoff:', ...findings])
+
+  say(`Clean on ${releaseName}. No outstanding tasks or saved changes found.`)
 }
 
 const status = () => {
@@ -877,6 +947,7 @@ const main = () => {
   if (!tryGit(['rev-parse', '--git-dir']).ok) throw new Stop('Run this inside a repository.')
 
   const commands = {
+    audit,
     release: () => release(words[0]),
     start: () => start(words[0], options),
     status,

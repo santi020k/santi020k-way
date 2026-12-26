@@ -98,6 +98,78 @@ after(() => rmSync(template, { recursive: true, force: true }))
 const exists = async (ok, branch) => await ok(['branch', '--list', branch]) !== ''
 
 describe('git task', { concurrency: 8 }, () => {
+  test('audit finds hidden work without modifying the checkout or stored refs', async t => {
+    const { git, ok, repo, start } = await setup(t)
+
+    assert.match(await ok(['task', 'audit']), /Clean on release\/v1\.1\.0/u)
+
+    appendFileSync(path.join(repo, 'shared.txt'), 'saved\n')
+
+    await ok(['stash', 'push', '-qm', 'saved'])
+
+    await ok(['update-ref', 'refs/snapshots/draft', 'HEAD'])
+
+    await ok(['update-index', '--skip-worktree', 'shared.txt'])
+
+    const folder = await start('fix/title')
+    const kept = path.join(path.dirname(folder), '.kept/previous')
+
+    mkdirSync(kept, { recursive: true })
+
+    writeFileSync(path.join(kept, 'record'), 'kept')
+
+    writeFileSync(path.join(folder, 'loose'), 'unfinished')
+
+    const result = await git(['task', 'audit'])
+
+    assert.equal(result.code, 1)
+
+    assert.match(result.text, /Branch fix\/title/u)
+
+    assert.match(result.text, /Worktree .*fix-title/u)
+
+    assert.match(result.text, /Uncommitted work/u)
+
+    assert.match(result.text, /Hidden index entries/u)
+
+    assert.match(result.text, /Stashes: 1/u)
+
+    assert.match(result.text, /refs\/snapshots\/draft/u)
+
+    assert.match(result.text, /\.kept/u)
+
+    assert.equal(await ok(['rev-parse', 'refs/snapshots/draft']), await ok(['rev-parse', 'HEAD']))
+
+    assert.match(await ok(['stash', 'list']), /saved/u)
+
+    assert.equal(readFileSync(path.join(folder, 'loose'), 'utf8'), 'unfinished')
+
+    assert.equal(readFileSync(path.join(kept, 'record'), 'utf8'), 'kept')
+  })
+
+  test('finishing preserves nested ignored directories exactly once', async t => {
+    const { commit, ok, start } = await setup(t)
+    const folder = await start('fix/nested')
+
+    await commit('.gitignore', 'public/brand/\npublic/brand/downloads/\n', folder)
+
+    mkdirSync(path.join(folder, 'public/brand/downloads'), { recursive: true })
+
+    writeFileSync(path.join(folder, 'public/brand/downloads/file'), 'original')
+
+    writeFileSync(path.join(folder, 'public/brand/icon'), 'icon')
+
+    await ok(['task', 'finish', '--check', 'git diff --check'], folder)
+
+    const saved = path.join(path.dirname(folder), '.kept/fix-nested/public/brand')
+
+    assert.equal(readFileSync(path.join(saved, 'downloads/file'), 'utf8'), 'original')
+
+    assert.equal(readFileSync(path.join(saved, 'icon'), 'utf8'), 'icon')
+
+    assert.ok(!existsSync(folder))
+  })
+
   test('starts from the release branch, lands and leaves nothing behind', async t => {
     const { root, git, ok, commit, start, repo } = await setup(t)
     const folder = await start('feat/title')

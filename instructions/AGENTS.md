@@ -14,6 +14,8 @@ waits in a side branch and later work already contains it.
    This is the explicit authorization that the Commitprompt section asks for.
 3. When the task is done and checked, run `git task finish --check "<the project's check>"` in that
    folder. It merges the task into the release branch and removes the folder and the branch.
+4. Run `git task audit` in the primary folder. Report any leftovers. Keep unfinished work in its named
+   task instead of creating stashes, backup branches or extra copies.
 
 A task is not done until it is in the release branch and its folder is gone. If that isn't possible, say
 what is blocking it.

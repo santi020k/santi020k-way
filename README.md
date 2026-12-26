@@ -94,6 +94,7 @@ git task start feat/short-title        # new branch and folder, from the release
 git task finish --check "pnpm check"   # merge, check, then remove the folder and the branch
 git task status                        # open tasks, and files that two of them change
 git task clean                         # finished work that can be removed; add --apply to remove it
+git task audit                         # read-only check for leftover work before handoff
 ```
 
 It never pushes, rewrites commits or forces a removal. The

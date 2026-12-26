@@ -57,6 +57,15 @@ Never merge a branch named `backup/…`: it would delete the project's files.
 
 ## Clean up
 
+Run `git task audit` in the primary checkout after finishing. It reports extra branches and worktrees,
+loose edits, hidden index entries, stashes, backup and snapshot refs, and files left in this project's
+task directory. It exits 1 when something needs review. It does not delete anything or scan other
+locations for archives. A finding can belong to a concurrent task. Leave that work alone.
+
+Keep work in the task folder and commit it there. Avoid parking unfinished work in stashes, backup
+branches, patches or sibling copies. If a check blocks a merge, report the named task and failing
+check so the next session can resume it. Verify the release contains the work before cleanup.
+
 - Your own finished task: `git task finish` removes it. No question needed.
 - Work from other sessions: `git task clean` lists what is fully merged, unused and older than a day.
   Removing it with `--apply` needs the owner's yes, once for each request.
