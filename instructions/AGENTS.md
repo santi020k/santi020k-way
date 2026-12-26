@@ -32,3 +32,20 @@ what is blocking it.
 
 The `merge-into-release` skill explains conflicts, merging everything and cleaning up. Run
 `git task help` for the commands.
+
+## How to work
+
+- Open the repository's AGENTS.md and the nearest applicable guide, especially from a parent folder.
+  When a requested workflow is absent from the tool's list, check `.agents/skills/<name>/SKILL.md`.
+- Answer status and advice questions without editing. For implementation, run the tools, browser
+  or simulator yourself. Preserve explicit limits across handoffs and check the actual Git state.
+- Prefer the installed stack. Check Quality, Pawl, Tilde, Commitprompt, Lumen, Edge, Site and OG
+  before adding another dependency. Use the smallest change that satisfies the request.
+- Verify versions against tags, registry and open release work. Quote shell globs. Commitprompt
+  takes string fields type, scope, subject, body, breaking and issues. Use "" for empty fields.
+- For UI work, compare matching before and after captures on desktop and phone. Check the longest
+  translation, supported themes, keyboard access and reduced motion. Fix regressions before handoff.
+- Use local fixtures. Get explicit approval for live data changes, store submissions, paid actions
+  and external messages. Never persist an approval override or bypass hooks or checks.
+- Compare the result with the original request. Give the checked revision, observed results and
+  anything unverified or blocked. Keep local merges distinct from publication.

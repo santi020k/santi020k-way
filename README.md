@@ -68,10 +68,37 @@ environment and Infisical OIDC; see the [release plan](docs/release-v0.2.0.md) f
 pnpm run link
 ```
 
-This links the shared rules in `instructions/AGENTS.md` and the `merge-into-release` skill into Claude
-Code, Codex, Zed and Antigravity, and adds the `git task` command. The files stay in this checkout, so an
-edit here reaches every tool. It skips any file it did not create, and `pnpm run link --remove` undoes it.
-Your model, permissions, trusted directories, credentials and other settings are not touched.
+Run this from the persistent checkout. The shared rules and task skills are linked to Claude Code,
+Codex, Zed and Antigravity. The link command also adds `git task` and three Claude reviewers.
+Use `pnpm run link --remove` to disconnect. Existing unrelated links and files stay in place.
+
+| Task                                          | Skill                  |
+| --------------------------------------------- | ---------------------- |
+| Isolate, integrate and audit local work       | `merge-into-release`   |
+| Check versions, evidence and release blockers | `release-project`      |
+| Resume work with its original constraints     | `continue-work`        |
+| Compare a revision against a visual baseline  | `polish-design`        |
+| Inventory projects and coordinate changes     | `work-across-projects` |
+| Verify a flow in the browser or simulator     | `check-the-app`        |
+
+Platform guides cover Workers and D1, iOS simulators, bilingual copy, Mac builds and store readiness.
+For workspace reviews run `node skills/work-across-projects/scripts/inventory.mjs ..`. Add `--stack`
+to run the installed Quality stack check in each configured project. Review findings exit with code 1.
+Compare repeated reports with the same project list, and distinguish open tasks from abandoned work.
+
+### Live operations
+
+The optional `pnpm run link --guards` adds a PreToolUse command to Claude and Codex user settings.
+It recognizes common direct publish, remote database, deploy and hook-skipping commands under the
+workspace. Review any host trust prompts. Use `pnpm run link --guards --remove` to remove the integration.
+Shell matching is a warning layer and cannot enforce permissions on scripts or indirect commands.
+
+For a package script, copy `templates/guard-live.mjs` into `.agents/` at the repository root.
+Prefix the script with `node .agents/guard-live.mjs project/site:deploy &&`, adjusting its relative path and
+unique action name. It permits GitHub Actions jobs, Cloudflare Pages and Workers Builds. An explicitly
+approved local invocation may supply the same action name as `APPROVED_LIVE_ACTION` for that invocation.
+Keep the existing provider permissions, release checks and environment approvals in place. The guard
+prevents mistakes and does not authenticate operators. Test the guard alone with fictional inputs.
 
 The build, review and release skills come with their own copy of the standards, as a plugin:
 

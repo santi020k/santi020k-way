@@ -2,10 +2,12 @@
 // Run it again after moving the checkout. `--remove` undoes it. It never replaces a file it did not create.
 
 import { execFileSync } from 'node:child_process'
-import { lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync } from 'node:fs'
+import { lstatSync, mkdirSync, readdirSync, readlinkSync, rmSync, symlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { updateGuards } from './lib/guard-install.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const home = homedir()
@@ -15,14 +17,20 @@ const skill = path.join(root, 'skills/merge-into-release')
 const alias = `!node "${path.join(skill, 'scripts/git-task.mjs')}"`
 
 // Claude, Codex, Zed and Antigravity. Codex and Zed share ~/.agents/skills.
+const skills = readdirSync(path.join(root, 'skills'), { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && !entry.name.startsWith('way-'))
+  .map(entry => entry.name)
+
+const hosts = ['.claude', '.agents', '.gemini/config']
+const reviewers = readdirSync(path.join(root, 'agents')).filter(name => name.endsWith('.md'))
+
 const links = [
   ['.claude/CLAUDE.md', instructions],
   ['.codex/AGENTS.md', instructions],
   ['.config/zed/AGENTS.md', instructions],
   ['.gemini/config/AGENTS.md', instructions],
-  ['.claude/skills/merge-into-release', skill],
-  ['.agents/skills/merge-into-release', skill],
-  ['.gemini/config/skills/merge-into-release', skill]
+  ...skills.flatMap(name => hosts.map(host => [host + '/skills/' + name, path.join(root, 'skills', name)])),
+  ...reviewers.map(name => ['.claude/agents/' + name, path.join(root, 'agents', name)])
 ]
 
 const linkTarget = file => {
@@ -83,5 +91,7 @@ if (existing && !existing.includes('git-task.mjs')) {
 
   console.log('Added git task')
 }
+
+if (!refused && process.argv.includes('--guards')) updateGuards(home, root, remove)
 
 process.exitCode = refused > 0 ? 1 : 0

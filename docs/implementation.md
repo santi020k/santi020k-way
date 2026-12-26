@@ -15,7 +15,7 @@ and an internal generated module so both Node and Astro bundle the same source s
 Markdown sources, unique identities, a required core entry, ISO review dates, and verified
 SHA-256 hashes. Hashes use the schema-normalized entry order so build and runtime agree.
 
-`skills/way-build`, `skills/way-review`, `skills/way-release`, and `skills/merge-into-release` hold task
+`skills/way-build`, `skills/way-review`, `skills/way-release`, and the task and platform skills under `skills/` hold
 workflows. The plugin builder copies each folder and adds the linked references from the catalog to
 the skills that cite them; generated copies are never edited by hand. `packages/plugin/dist/{codex,claude}` contains complete local marketplaces with portable
 manifests, host adapters, and skills.
@@ -42,13 +42,12 @@ Lumen and Theme sites. Keep 44px link targets, visible current-route cues, and r
 ## Global configuration ownership
 
 `instructions/AGENTS.md` holds the short rules that every agent loads in every project. `pnpm run link`
-connects it to Claude Code, Codex, Zed and Antigravity with symbolic links, together with the
-`merge-into-release` skill, and adds the global `git task` alias. The linked files stay in this
+connects it to Claude Code, Codex, Zed and Antigravity with symbolic links, together with the task and platform skills, and adds the global `git task` alias. The linked files stay in this
 checkout, so there is no second copy to update, and Git keeps their history.
 
 The script skips a file, link or alias it did not create, and reports it. `pnpm run link --remove` takes
 away only its own links. It never writes models, permissions, trusted directories, integrations or
-credentials. Repository checks use temporary home folders, never the real ones. Run it again after
+credentials. The explicit `--guards` option only adds the workspace command hook. Repository checks use temporary home folders, never the real ones. Run it again after
 moving the checkout.
 
 Keep the shared rules short: every session pays for them. Codex reads at most 32 KiB of combined

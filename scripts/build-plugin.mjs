@@ -105,5 +105,7 @@ for (const host of ['codex', 'claude']) {
       )
   }
 
+  if (host === 'claude') await cp(new URL('agents/', root), new URL('agents/', plugin), { recursive: true })
+
   await cp(new URL('LICENSE', root), new URL('LICENSE', plugin))
 }

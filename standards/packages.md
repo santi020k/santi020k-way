@@ -196,3 +196,11 @@ Run `init` only when creating configuration. Keep copy, branding, fonts, assets,
 **Verify:** run the consumer's authorization and session tests, relevant browser flows, and reviewed migration checks. Separately verify recovery and supported origin behavior. Local tests do not authorize secret mutations, email delivery, production migrations, or deployment.
 
 **Source:** the approved Auth package's README, security documentation, and migration guide available to the consuming repository. Keep private implementation details and credentials out of Way's public catalog.
+
+## Pawl and Tilde
+
+Use the installed Pawl configuration for lint and format policy. Regenerate derived tool settings through Pawl and inspect the diff. Run Tilde on changed prose and review dictionary additions. Keep a project's existing gate when it already owns those checks.
+
+## Edge and Site
+
+For Workers, read the relevant Edge module guide before creating a client. Keep request state and cancellation local to a single invocation. Use local D1 fixtures for migration checks. For shared site navigation, metadata and layout, use the public Site exports with the installed Lumen adapter. Check the rendered result in a consumer before releasing either package.

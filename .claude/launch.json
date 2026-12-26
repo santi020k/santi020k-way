@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "way-website",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "apps/website", "run", "dev", "--ignore-lock"],
+      "port": 4328
+    }
+  ]
+}
