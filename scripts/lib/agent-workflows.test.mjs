@@ -120,3 +120,71 @@ test('inventory skips aliases and flags port conflicts and missing imports', t =
 
   assert.match(projects.flatMap(project => project.problems).join(' '), /Port 4321/u)
 })
+
+test('inventory checks the selected release without disturbing a different checkout', t => {
+  const folder = fixture(t)
+  const cwd = path.join(folder, 'app')
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(folder, 'gitconfig') }
+
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' })
+
+    assert.equal(result.status, 0, result.stderr)
+
+    return result.stdout.trim()
+  }
+
+  mkdirSync(cwd)
+
+  git('init', '-b', 'feat/local')
+
+  git('config', 'alias.task', `!node "${script('skills/merge-into-release/scripts/git-task.mjs')}"`)
+
+  mkdirSync(path.join(cwd, '.agents'))
+
+  mkdirSync(path.join(cwd, '.github'))
+
+  writeFileSync(path.join(cwd, 'AGENTS.md'), 'Test')
+
+  writeFileSync(path.join(cwd, 'quality.yml'), 'version: 1')
+
+  writeFileSync(path.join(cwd, 'package.json'), '{}')
+
+  writeFileSync(path.join(cwd, '.agents/launch.json'), JSON.stringify({ configurations: [{ port: 4321 }] }))
+
+  writeFileSync(path.join(cwd, '.github/PULL_REQUEST_TEMPLATE.md'), 'Checks')
+
+  git('add', '.')
+
+  git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '-m', 'test: initial profiles')
+
+  git('branch', 'release/v1.0.0')
+
+  git('rm', '.agents/launch.json', '.github/PULL_REQUEST_TEMPLATE.md')
+
+  git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '-m', 'test: divergent checkout')
+
+  writeFileSync(path.join(cwd, 'AGENTS.md'), 'Local edits')
+
+  const inventory = script('skills/work-across-projects/scripts/inventory.mjs')
+  const result = spawnSync(process.execPath, [inventory, '--stack', folder], { env, encoding: 'utf8' })
+  const [project] = JSON.parse(result.stdout)
+
+  assert.equal(result.status, 1)
+
+  assert.equal(project.checkout, 'feat/local')
+
+  assert.equal(project.release, 'release/v1.0.0')
+
+  assert.equal(project.tip, git('rev-parse', '--short', 'release/v1.0.0'))
+
+  assert.equal(project.status, 'review')
+
+  assert.equal(project.stack, 'skipped')
+
+  assert.deepEqual(project.problems, [])
+
+  assert.equal(git('branch', '--show-current'), 'feat/local')
+
+  assert.equal(readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8'), 'Local edits')
+})

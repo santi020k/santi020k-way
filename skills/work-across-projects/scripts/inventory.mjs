@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-const root = path.resolve(process.argv[2] ?? '.')
+const root = path.resolve(process.argv.slice(2).find(arg => arg !== '--stack') ?? '.')
 const report = []
 const ports = new Map()
 const read = file => existsSync(file) ? readFileSync(file, 'utf8') : ''
@@ -19,16 +19,24 @@ for (const dir of readdirSync(root, { withFileTypes: true })) {
     return result.status === 0 ? result.stdout.trim() : null
   }
 
+  const checkout = run('git', 'branch', '--show-current')
   const release = run('git', 'task', 'release')
   const tip = release && run('git', 'rev-parse', '--short', release)
   const status = run('git', 'task', 'audit') === null ? 'review' : 'clean'
   const problems = []
-  const config = read(file('.agents/launch.json')) || read(file('.claude/launch.json'))
+  const profile = name => tip ? run('git', 'show', `${tip}:${name}`) ?? '' : read(file(name))
+  const config = profile('.agents/launch.json') || profile('.claude/launch.json')
 
-  if (!release) problems.push('Check release selection')
+  if (!tip) problems.push('Check release selection')
+  else {
+    const templates = run('git', 'ls-tree', '-r', '--name-only', tip, '.github') ?? ''
 
-  const agents = read(file('AGENTS.md'))
-  const claude = read(file('CLAUDE.md'))
+    if (!/^\.github\/pull_request_template(?:\.md|\/.+\.md)$/imu.test(templates))
+      problems.push('Review pull request template')
+  }
+
+  const agents = profile('AGENTS.md')
+  const claude = profile('CLAUDE.md')
 
   if (!agents || Buffer.byteLength(agents) > 32768) problems.push('Review AGENTS.md')
 
@@ -46,14 +54,16 @@ for (const dir of readdirSync(root, { withFileTypes: true })) {
     } catch {
       problems.push('Invalid launch profile')
     }
-  } else if (existsSync(file('package.json'))) problems.push('Review launch configuration')
+  } else if (profile('package.json')) problems.push('Review launch configuration')
 
   let stack = 'unchecked'
 
-  if (process.argv.includes('--stack') && existsSync(file('quality.yml')))
-    stack = run('quality', 'stack', 'check') === null ? 'review' : 'pass'
+  if (process.argv.includes('--stack') && profile('quality.yml')) {
+    if (!tip || checkout !== release) stack = 'skipped'
+    else stack = run('quality', 'stack', 'check') === null ? 'review' : 'pass'
+  }
 
-  report.push({ project: dir.name, release, tip, status, stack, problems })
+  report.push({ project: dir.name, checkout, release, tip, status, stack, problems })
 }
 
 console.log(JSON.stringify(report, null, 2))
