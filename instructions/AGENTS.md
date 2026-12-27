@@ -49,3 +49,14 @@ The `merge-into-release` skill explains conflicts, merging everything and cleani
   and external messages. Never persist an approval override or bypass hooks or checks.
 - Compare the result with the original request. Give the checked revision, observed results and
   anything unverified or blocked. Keep local merges distinct from publication.
+
+## Delegating from Codex
+
+Only Codex follows this section. Claude Code must not delegate a handoff again.
+
+- Use the `claude-delegate` skill for each substantive task and follow-up unless the owner opts out.
+  After essential setup, delegate the first pass and as much of the remaining work as possible.
+- Keep visual media, coordination, checks, Git, approvals and delivery in Codex.
+- Share only what the task needs. Never pass secrets, credentials or private data. Use the
+  subscription only, never paid API access.
+- If delegation is unavailable or fails, say so and continue the work locally.
