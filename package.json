@@ -31,7 +31,9 @@
     "format": "pnpm --filter @santi020k/way build && eslint . --fix --max-warnings=0 && prettier --write \"**/*.{md,json,yml,yaml,css}\"",
     "format:check": "prettier --check \"**/*.{md,json,yml,yaml,css}\"",
     "changeset": "changeset",
-    "package:release": "node scripts/package-release.mjs"
+    "package:release": "node scripts/package-release.mjs",
+    "ci:repository": "pnpm check && pnpm package:release",
+    "ci:browser": "pnpm build --filter=@santi020k/way-website... && pnpm test:browser"
   },
   "engines": {
     "node": ">=22.22.3"
@@ -44,6 +46,7 @@
     "@santi020k/commitprompt": "^1.0.0",
     "@santi020k/eslint-config-astro": "3.0.0",
     "@santi020k/eslint-config-basic": "3.0.0",
+    "@santi020k/quality": "4.7.0",
     "@types/node": "22.20.5",
     "eslint": "10.12.0",
     "prettier": "3.9.10",

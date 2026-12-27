@@ -7,8 +7,10 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const installer = fileURLToPath(new URL('../install-quality-hooks.mjs', import.meta.url))
+const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'))
+const required = manifest.devDependencies['@santi020k/quality']
 
-await test('hook setup handles CI, archives, missing/outdated tools, and installation failures', async () => {
+await test('hook setup handles CI, archives, missing/mismatched tools, and installation failures', async () => {
   const root = await mkdtemp(join(tmpdir(), 'way-hooks-'))
   const bin = join(root, 'bin')
   const log = join(root, 'installed')
@@ -31,23 +33,36 @@ await test('hook setup handles CI, archives, missing/outdated tools, and install
 
     assert.equal(run('--automatic').status, 0)
 
-    assert.match(run().stderr, /Install Quality CLI/u)
+    assert.match(run().stderr, new RegExp(`Quality CLI ${required.replaceAll('.', '\\.')} is required\\. Run pnpm install --frozen-lockfile`, 'u'))
 
     assert.equal(run().status, 1)
 
-    await fake('quality', 'console.log(\'quality 1.1.0\')')
+    // Outdated and newer CLIs are both rejected; only the pinned version installs hooks.
+    for (const mismatch of ['4.6.0', '99.0.0']) {
+      await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${mismatch}'); else writeFileSync(${JSON.stringify(log)}, 'unexpected')`)
 
-    assert.equal(run('--automatic').status, 0)
+      const automatic = run('--automatic')
 
-    assert.equal(run().status, 1)
+      assert.equal(automatic.status, 0, automatic.stderr)
 
-    await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 1.3.0'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
+      assert.match(automatic.stderr, /Unsupported Quality CLI version.*pnpm install --frozen-lockfile/u)
+
+      const explicit = run()
+
+      assert.equal(explicit.status, 1)
+
+      assert.match(explicit.stderr, /Unsupported Quality CLI version.*pnpm install --frozen-lockfile/u)
+
+      await assert.rejects(readFile(log), { code: 'ENOENT' }, `quality ${mismatch} must not install hooks`)
+    }
+
+    await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${required}'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
 
     assert.equal(run().status, 0)
 
     assert.equal(await readFile(log, 'utf8'), 'hooks install')
 
-    await fake('quality', 'if (process.argv[2] === \'--version\') console.log(\'quality 1.3.0\'); else process.exit(1)')
+    await fake('quality', `if (process.argv[2] === '--version') console.log('quality ${required}'); else process.exit(1)`)
 
     assert.notEqual(run('--automatic').status, 0, 'Hook conflicts must fail even during automatic setup')
 
@@ -80,7 +95,7 @@ await test('hook setup does not treat a nested source archive as its enclosing r
 
   execFileSync('git', ['init', '--quiet', root], { env: fixtureEnvironment })
 
-  await writeFile(join(bin, 'quality'), `#!${process.execPath}\nimport { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality 1.3.0'); else writeFileSync(${JSON.stringify(log)}, 'installed')\n`, { mode: 0o755 })
+  await writeFile(join(bin, 'quality'), `#!${process.execPath}\nimport { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${required}'); else writeFileSync(${JSON.stringify(log)}, 'installed')\n`, { mode: 0o755 })
 
   const run = (...args) => spawnSync(process.execPath, [installer, ...args], {
     cwd: archive,

@@ -127,3 +127,37 @@ checkout after validation; no untrusted PR artifacts are promoted into productio
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
 remain an explicit workflow dispatch because publication has a separate approval boundary. They attach
 the two plugin archives to a GitHub Release; nothing is published to npm.
+
+## Incremental checks
+
+Keep `check` as the required status. The first PR run builds the website in an isolated browser job.
+The parallel `repository` job always runs `pnpm check` and packages both plugins. The final gate
+checks the plan and both results, including unexpected skips. Deploy, release and manual runs
+select both jobs. PR title validation runs independently.
+
+The pinned Quality action reads `.github/incremental-ci.json` and `quality-validation.json`.
+The latter lists shared website inputs, including catalog sources, and files read only by
+the repository checks. Keep these lists current when adding build inputs. Unclassified paths
+trigger both jobs. A README follow-up can reuse a successful browser job from an ancestor
+within four hours on the same PR, head repository, branch, workflow and base SHA. Failed or
+cancelled browser jobs retry. Missing API evidence or an incomplete comparison runs both jobs.
+Check the planner summary on the next PR. Compare a README edit with a catalog edit and confirm
+the gate stays green only with all selected results. Apply `ci:full` before pushing to force both.
+
+Run `pnpm exec quality ci parity` to compare local versions. For current hosted evidence use
+`pnpm exec quality release doctor --pr NUMBER` or `pnpm exec quality ci diagnose --pr NUMBER`.
+The gate covers the optional browser job. A local parity pass alone cannot establish readiness.
+
+On a clean, trusted checkout with Chromium installed, collect fresh command-level samples outside
+the repository. Run serially because both commands build into the same directories.
+
+```sh
+out=$(mktemp -d)
+result=0
+TURBO_FORCE=true pnpm exec quality release validate --full --repeat 2 --jobs 1 \
+  --environment "$(node -p 'process.platform+"-"+process.arch+"-"+process.version')" \
+  --history "$out/history.json" --format json > "$out/validation.json" || result=$?
+pnpm exec quality ci flaky --history "$out/history.json" --format json > "$out/flaky.json" || result=1
+echo "$out"
+exit "$result"
+```

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "workflow": {
+    "name": "Check",
+    "path": ".github/workflows/check.yml",
+    "event": "pull_request"
+  },
+  "max_evidence_age_hours": 4,
+  "jobs": [
+    { "name": "repository", "rerun": ["pnpm", "ci:repository"] },
+    { "name": "check", "needs": ["repository"], "rerun": ["pnpm", "verify"] }
+  ],
+  "tools": [
+    { "name": "node", "version": "22", "compare": "major" },
+    { "name": "pnpm", "version": "10.34.3", "compare": "exact" },
+    { "name": "quality", "version": "4.7.0", "compare": "exact" }
+  ]
+}

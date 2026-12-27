@@ -50,16 +50,15 @@ Browser tests start their own preview at `http://127.0.0.1:4329`; set `WAY_TEST_
 port when running concurrent worktrees. An existing server is never reused.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
-Install [Quality CLI](https://github.com/santi020k/quality/releases) >=1.2.0, then run
-`pnpm hooks:install`. Dependency installation also installs the configured hooks when Quality is
-available. Pre-commit checks policy, lint, types, and formatting without rewriting staged files;
-commit-msg validates Commitprompt conventions; pre-push runs `pnpm verify`. Missing or outdated
-Quality prints setup guidance during installation, and explicit hook installation fails until it
-is available. CI and source archives skip automatic hook setup. Existing hook managers and
-unmanaged hooks are preserved; resolve a reported conflict before installing.
+The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v4.7.0)
+4.7.0 and sets up hooks. Run `pnpm hooks:install` to reinstall them and `pnpm exec quality hooks status`
+to inspect them. Pre-commit checks policy, lint, types and formatting without rewriting staged files.
+Commit-msg validates Commitprompt conventions and pre-push runs `pnpm verify`. CI and source archives
+skip automatic setup. Resolve any conflicts with existing hook managers before installing.
 
-GitHub Actions runs the same full gate for pull requests and before release publication or
-automatic website deployment from `main`. Production deployment uses the protected `production`
+On pull requests, [Check](docs/implementation.md#incremental-checks) can reuse a recent browser pass
+when its inputs are unchanged. Release publication and automatic website deployment from `main`
+always require full validation. Production deployment uses the protected `production`
 environment and Infisical OIDC; see the [release plan](docs/release-v0.2.0.md) for setup and recovery.
 
 ## Add it to your agent
