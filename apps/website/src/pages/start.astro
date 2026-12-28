@@ -193,10 +193,12 @@ const install = (host: 'codex' | 'claude') => {
           variant="block"
           copy
           language="yaml"
-          code={'version: 1\nextends: "npm:@team/quality-preset"'}
+          code={'version: 1\nextends: "@team/quality-preset"'}
         />
         <p>
-          Quality reads the installed file offline. Keep deployment settings
+          Quality reads the installed file offline. The <code>npm:</code> prefix
+          is optional for scoped packages. Use <code>npm:team-preset</code> for
+          an unscoped package. Keep deployment settings
           in your project. A preset cannot extend another preset.
         </p>
       </details>

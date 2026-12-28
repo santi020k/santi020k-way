@@ -155,7 +155,10 @@ Update the built-in policy in Quality. A Way website deployment or npm release c
 Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
 
 Teams can ship a separate package with a root `quality.yml` included in its npm files.
-Install it in the consuming repository and use `extends: "npm:@team/quality-preset"`.
+Install it in the consuming repository and use `extends: "@team/quality-preset"`.
+The explicit form `extends: "npm:@team/quality-preset"` also works.
+For unscoped packages use `npm:team-preset` because `team-preset` selects
+`quality-presets/team-preset.yml` in the repository.
 Quality reads `node_modules/@team/quality-preset/quality.yml` without running a package entry point.
 Install locked dependencies before checks in CI. Review hooks and commands as executable code.
 Use one base, keep deployment settings in the repository, and omit `extends` from the package.

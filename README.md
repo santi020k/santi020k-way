@@ -86,7 +86,8 @@ claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.3.0 && clau
 Quality 5.1 includes the Way policy. Add `extends: "@santi020k/way"` to a new
 `quality.yml` with `version: 1`. The agent installer is optional and cannot override
 the bundled policy. To use a team's installed package instead, select
-`extends: "npm:@team/quality-preset"`. See [shared policy setup](docs/implementation.md#shared-quality-policy)
+`extends: "@team/quality-preset"`. The `npm:` prefix is optional for scoped packages.
+See [shared policy setup](docs/implementation.md#shared-quality-policy)
 for the package layout and migration preview.
 
 ## Start locally
