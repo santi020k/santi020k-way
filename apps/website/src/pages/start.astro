@@ -164,8 +164,7 @@ const install = (host: 'codex' | 'claude') => {
         Quality 5.1 includes this preset. Installing or updating the Way agent
         package leaves it unchanged. For a new project, quote
         the name in <code>quality.yml</code> and run{' '}
-        <code>quality config show</code>
-        to inspect the result.
+        <code>quality config show</code> to inspect the result.
       </p>
       <Code
         variant="block"
@@ -174,7 +173,7 @@ const install = (host: 'codex' | 'claude') => {
         language="yaml"
       />
       <p>
-        For an existing project, preview changes with
+        For an existing project, preview changes with{' '}
         <code>quality config simplify --extends @santi020k/way@1</code>. The
         original <code>santi020k@1</code> name still works.
       </p>
@@ -187,7 +186,7 @@ const install = (host: 'codex' | 'claude') => {
         </p>
         <Code variant="block" copy language="bash" code="pnpm add -D @team/quality-preset" />
         <p>
-          Choose one base in your project’s <code>quality.yml</code> and run
+          Choose one base in your project’s <code>quality.yml</code> and run{' '}
           <code>quality config show</code> to verify the merged settings.
         </p>
         <Code
