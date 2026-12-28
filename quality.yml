@@ -4,18 +4,11 @@
 # A canonical repository script replaces analyzer checks when one is detected,
 # while the analyzers remain available to `quality format` and `quality fix`.
 version: 1
-output: pretty
-baseline: .quality-baseline.json
-tools: {}
 tasks:
   repository-check:
     name: Repository check (check)
     command: pnpm
-    args:
-      - run
-      - check
-    required: true
-    parser: generic
+    args: [run, check]
 hooks:
   commit-msg:
     steps:
