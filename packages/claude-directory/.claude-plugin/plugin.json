@@ -1,0 +1,12 @@
+{
+  "name": "santi020k-way",
+  "version": "0.3.0",
+  "description": "Script-free engineering skills for building, reviewing, and releasing software with evidence-based checks.",
+  "author": {
+    "name": "Santiago Molina",
+    "url": "https://santi020k.com"
+  },
+  "homepage": "https://way.santi020k.com",
+  "license": "MIT",
+  "skills": "./skills/"
+}
