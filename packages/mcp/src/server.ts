@@ -91,11 +91,15 @@ const topicText = (max: number) =>
     .trim()
     .min(2)
     .max(max)
-    .regex(
-      /^[\p{L}\p{N}\s.,;!?'"()/&+#_-]+$/u,
-      'Use plain public topic words only.'
-    )
+    // Enforced at runtime only: `.regex` would publish a Unicode property
+    // escape as JSON Schema `pattern`, which some directory validators reject.
     .superRefine((value, context) => {
+      if (!/^[\p{L}\p{N}\s.,;!?'"()/&+#_-]+$/u.test(value))
+        context.addIssue({
+          code: 'custom',
+          message: 'Use plain public topic words only.'
+        })
+
       for (const { pattern, message } of privatePatterns) {
         if (pattern.test(value)) context.addIssue({ code: 'custom', message })
       }

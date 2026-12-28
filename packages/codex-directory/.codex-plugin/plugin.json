@@ -11,7 +11,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Santi020k Way",
-    "shortDescription": "Find engineering standards and plan repository checks",
+    "shortDescription": "Search engineering standards",
     "longDescription": "Search the public Way handbook for a topic, read the original standard, or get a checklist for a library, website, native app, or service. Follow source links to see which conventions apply to your change.",
     "developerName": "Santiago Molina",
     "category": "Developer Tools",
