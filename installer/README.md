@@ -1,6 +1,6 @@
 # @santi020k/way
 
-Run `npx @santi020k/way` in a project with Node 22.22.3 or later. This adds
+Run `npx @santi020k/way` in a project with Node 22.23.4 or later. This adds
 Codex and Claude Code skills and starter instructions to this directory.
 Choose one host with `npx @santi020k/way claude` or install just one skill with
 `npx @santi020k/way codex way-review`. Use `npx @santi020k/way list` to see all names.

@@ -54,10 +54,9 @@ Astro loads the Markdown files named by the catalog as a content collection. Its
 processor removes the Markdown title because the layout provides it, and resolves local guide links.
 The changelog uses the same processor.
 
-Site 1.1.0 can handle the Lumen phone metadata split via `@santi020k/site/astro`. Revisit it
-when the repository supports a Node minimum of 22.23.4. The current minimum is 22.22.3.
-Wrangler serves static assets without a Worker entry point. Evaluate Edge if the site adds
-request handling or bindings.
+`@santi020k/site` 1.1.0 splits Lumen phone metadata into a separate file through `santiSite()` from
+`@santi020k/site/astro`. Way keeps its static output and shared stylesheet. Wrangler serves
+static assets without a Worker entry point. Evaluate Edge if the site adds request handling or bindings.
 
 ## Global configuration ownership
 
@@ -87,7 +86,7 @@ are skipped. Removed branches are listed with their last commit in `.git/task-re
 
 ## Tooling decisions
 
-The workspace requires Node >=22.22.3 and pnpm 10.34.3. Pawl replaces ESLint Config Basic.
+The workspace requires Node >=22.23.4 and pnpm 10.34.3. Pawl replaces ESLint Config Basic.
 `pawl.config.ts` extends `@santi020k/pawl-policy`, keeps ESLint as the linter, and
 `eslint.config.mjs` loads the flat config Pawl compiles. The policy's packs bring the TypeScript and
 Astro rules. The catalog builds with TypeScript 7. Astro uses the TypeScript 6 compiler API. ESLint no longer

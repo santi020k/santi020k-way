@@ -8,7 +8,7 @@
   },
   "homepage": "https://way.santi020k.com",
   "engines": {
-    "node": ">=22.22.3"
+    "node": ">=22.23.4"
   },
   "name": "@santi020k/way",
   "description": "Shared engineering standards and skills for Codex and Claude Code.",
