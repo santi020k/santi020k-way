@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "santi020k-way",
+  "version": "0.3.0",
+  "description": "Shared engineering standards and skills for Codex and Claude Code.",
+  "author": {
+    "name": "Santiago Molina",
+    "url": "https://santi020k.com"
+  },
+  "homepage": "https://way.santi020k.com",
+  "license": "MIT"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "santi020k-way",
+  "version": "0.3.0",
+  "description": "Shared engineering standards and skills for Codex and Claude Code.",
+  "author": {
+    "name": "Santiago Molina",
+    "url": "https://santi020k.com"
+  },
+  "homepage": "https://way.santi020k.com",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "The santi020k Way",
+    "shortDescription": "Shared engineering standards",
+    "longDescription": "Shared engineering standards and skills for Codex and Claude Code.",
+    "developerName": "Santiago Molina",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read engineering standards",
+      "Apply reusable workflows"
+    ],
+    "websiteURL": "https://way.santi020k.com",
+    "brandColor": "#6B469E",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "defaultPrompt": [
+      "Use the santi020k Way to review this repository and recommend applicable standards."
+    ]
+  }
+}

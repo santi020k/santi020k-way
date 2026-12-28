@@ -1,0 +1,20 @@
+{
+  "name": "santi020k-way",
+  "interface": {
+    "displayName": "The santi020k Way"
+  },
+  "plugins": [
+    {
+      "name": "santi020k-way",
+      "source": {
+        "source": "local",
+        "path": "./santi020k-way"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

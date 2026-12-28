@@ -1,0 +1,17 @@
+{
+  "name": "santi020k-way",
+  "owner": {
+    "name": "Santiago Molina",
+    "url": "https://santi020k.com"
+  },
+  "metadata": {
+    "description": "Shared engineering standards and skills for Codex and Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "santi020k-way",
+      "source": "./santi020k-way",
+      "description": "Shared engineering standards and skills for Codex and Claude Code."
+    }
+  ]
+}
