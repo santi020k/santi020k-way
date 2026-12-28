@@ -16,19 +16,45 @@ await mkdir(output, { recursive: true })
 // Always recreate both marketplaces, even after a cached build or a 0.2 checkout.
 await import('./build-plugin.mjs')
 
+const submissions = new URL('submissions/', output)
+
+await rm(submissions, { recursive: true, force: true })
+await mkdir(submissions)
+
 const archives = []
-
-for (const host of ['codex', 'claude']) {
-  const name = `santi020k-way-${host}-${pkg.version}.tgz`
-
-  execFileSync('tar', ['-czf', fileURLToPath(new URL(name, output)), '-C', fileURLToPath(new URL(`packages/plugin/dist/${host}`, root)), '.'])
-
+const checkArchive = name => {
   const entries = execFileSync('tar', ['-tzf', fileURLToPath(new URL(name, output))], { encoding: 'utf8' })
   const retired = entries.split('\n').find(path => /(?:^|\/)\.?mcp\.json$|(?:^|\/)santi020k-way\/runtime(?:\/|$)/u.test(path))
 
   if (retired) throw new Error(`Retired Way runtime in ${name}: ${retired}`)
 
   archives.push(name)
+}
+
+for (const host of ['codex', 'claude']) {
+  const name = `santi020k-way-${host}-${pkg.version}.tgz`
+
+  execFileSync('tar', ['-czf', fileURLToPath(new URL(name, output)), '-C', fileURLToPath(new URL(`packages/plugin/dist/${host}`, root)), '.'])
+
+  const manifest = JSON.parse(execFileSync('tar', [
+    '-xOzf', fileURLToPath(new URL(name, output)), `./santi020k-way/.${host}-plugin/plugin.json`
+  ], { encoding: 'utf8' }))
+
+  if (manifest.name !== 'santi020k-way' || manifest.version !== pkg.version)
+    throw new Error(`Unexpected ${host} plugin identity.`)
+
+  checkArchive(name)
+
+  // Directory uploads expect the plugin itself at the root, without a marketplace wrapper.
+  const zip = fileURLToPath(new URL(name.replace('.tgz', '.zip'), submissions))
+
+  execFileSync('zip', ['-q', '-X', '-r', zip, '.'], { cwd: new URL(`packages/plugin/dist/${host}/santi020k-way/`, root) })
+  execFileSync('unzip', ['-tq', zip])
+
+  const files = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).split('\n')
+
+  for (const required of ['plugin.json', `.${host}-plugin/plugin.json`, 'README.md', 'assets/icon.png', 'skills/way-review/SKILL.md'])
+    if (!files.includes(required)) throw new Error(`Missing ${required} in ${zip}`)
 }
 
 // Use the built plugin so every skill carries its scripts and Markdown references.
@@ -57,7 +83,7 @@ await writeFile(new URL('package.json', installer), JSON.stringify({
 }, null, 2))
 
 execFileSync('npm', ['pack', '--ignore-scripts', '--silent', './installer'], { cwd: output })
-archives.push(`santi020k-way-${version}.tgz`)
+checkArchive(`santi020k-way-${version}.tgz`)
 
 const sums = await Promise.all(archives.map(async name => {
   const content = await readFile(new URL(name, output))

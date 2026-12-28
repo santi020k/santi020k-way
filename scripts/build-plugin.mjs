@@ -99,6 +99,9 @@ const buildHost = async host => {
           category: 'Developer Tools',
           capabilities: ['Read engineering standards', 'Apply reusable workflows'],
           websiteURL: pkg.homepage,
+          brandColor: '#6B469E',
+          composerIcon: './assets/icon.png',
+          logo: './assets/icon.png',
           defaultPrompt: ['Use the santi020k Way to review this repository and recommend applicable standards.']
         } } :
         {})
@@ -111,6 +114,10 @@ const buildHost = async host => {
 
   if (host === 'claude') await cp(new URL('agents/', root), new URL('agents/', plugin), { recursive: true })
 
+  const readme = await readFile(new URL('packages/plugin/README.md', root), 'utf8')
+
+  await writeFile(new URL('README.md', plugin), readme.replaceAll('{{version}}', pkg.version))
+  await cp(new URL('packages/plugin/icon.png', root), new URL('assets/icon.png', plugin))
   await cp(new URL('LICENSE', root), new URL('LICENSE', plugin))
 }
 

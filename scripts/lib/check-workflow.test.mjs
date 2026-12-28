@@ -41,6 +41,23 @@ await test('deployment and publication require the full reusable validation work
 
     assert.equal(consumer.jobs[job].needs, 'validate')
 
-    assert.equal(consumer.jobs[job].if, 'github.ref == \'refs/heads/main\'')
+    const main = "github.ref == 'refs/heads/main'"
+
+    assert.equal(consumer.jobs[job].if, job === 'release' ?
+      `${main} && github.repository == 'santi020k/santi020k-way'` : main)
   }
+})
+
+await test('only the npm job can request a publishing identity after release', () => {
+  const releaseWorkflow = parse(readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8'))
+  const { release, npm } = releaseWorkflow.jobs
+
+  assert.deepEqual(Object.keys(releaseWorkflow.on), ['workflow_dispatch'])
+  assert.deepEqual(release.permissions, { contents: 'write' })
+  assert.equal(npm.needs, 'release')
+  assert.equal(npm.environment, 'release')
+  assert.deepEqual(npm.permissions, { contents: 'read', 'id-token': 'write' })
+  assert.equal(release.outputs.installer, '${{ steps.github.outputs.installer }}')
+  assert.equal(npm.steps.at(-1).env.INSTALLER_SHA256, '${{ needs.release.outputs.installer }}')
+  assert.equal(npm.steps.at(-1).run, 'node scripts/publish-npm.mjs')
 })
