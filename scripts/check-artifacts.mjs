@@ -33,13 +33,19 @@ assert.equal(preview.readUInt32BE(16), 1200)
 assert.equal(preview.readUInt32BE(20), 630)
 
 const searchIndex = JSON.parse(await readFile(join(site, 'search.json'), 'utf8'))
+const sitemap = await readFile(join(site, 'sitemap.xml'), 'utf8')
+const errorPage = await readFile(join(site, '404.html'), 'utf8')
+
+assert.match(errorPage, /name="robots" content="noindex"/u)
+assert.ok(!sitemap.includes('/404/'))
+
 const skillNames = await readdir(join(root, 'skills'))
 
 assert.deepEqual(searchIndex.filter(item => item.meta === 'Skill').map(item => item.title).sort(), skillNames.sort())
 
 await Promise.all(skillNames.map(async name => {
+  assert.equal(searchIndex.find(item => item.title === name && item.meta === 'Skill')?.href, `/skills/${name}/`)
   assert.equal(await readFile(join(site, 'skills', `${name}.txt`), 'utf8'), await readFile(join(root, 'skills', name, 'SKILL.md'), 'utf8'))
-
 }))
 
 await Promise.all(searchIndex.map(async item => {
@@ -47,6 +53,14 @@ await Promise.all(searchIndex.map(async item => {
   const page = await readFile(join(site, route, 'index.html'), 'utf8')
 
   assert.ok(page.includes(`v${pkg.version}`), `Stale site version on ${route}`)
+
+  assert.ok(sitemap.includes(`<loc>https://way.santi020k.com${route}</loc>`), route)
+  assert.ok(page.includes('name="twitter:card" content="summary_large_image"'), route)
+
+  const schema = /<script type="application\/ld\+json">(.+?)<\/script>/su.exec(page)
+
+  assert.ok(schema, route)
+  assert.ok(JSON.parse(schema[1])['@graph'].length >= 3, route)
 
   const image = 'https://way.santi020k.com/og/handbook.png'
 

@@ -1,37 +1,7 @@
 ---
 import { DotField } from '@santi020k/lumen-astro'
 
-// Project successive ridges onto the page. The fixed sample positions keep the
-// print identical across builds and let the SVG survive without JavaScript.
-const ridges = Array.from({ length: 86 }, (_, row) => {
-  const z = row / 85
-
-  const points = Array.from({ length: 201 }, (_point, column) => {
-    const x = column / 200
-    const peak = (center: number, spread: number) => Math.exp(-(((x - center) / spread) ** 2))
-
-    const summit =
-      peak(0.59 + z * 0.18, 0.17) * 185 + peak(0.34 - z * 0.14, 0.13) * 97
-
-    const slope = Math.sin(14 * x + 7 * z) * 22 + Math.cos(28 * x - 5 * z) * 12
-
-    const detail =
-      Math.sin(57 * x + 8 * z) * 6 + Math.sin(123 * x - 14 * z) * 2.5
-
-    const y =
-      312 +
-      z * 130 -
-      summit * (1 - z) +
-      slope +
-      detail * (1 - z) -
-      74 * peak(0.96, 0.2) -
-      31 * peak(0.07, 0.13)
-
-    return `${column * 4},${y.toFixed(1)}`
-  })
-
-  return { path: `M${points.join(' ')}`, dotted: row % 7 === 0 }
-})
+import { ridge } from '../lib/terrain'
 ---
 
 <div class="landscape" aria-hidden="true">
@@ -63,15 +33,8 @@ const ridges = Array.from({ length: 86 }, (_, row) => {
         <path d="M170 56V430 M515 10V460 M700 76V448 M40 152H770" />
         <circle cx="515" cy="152" r="142" />
       </g>
-      <path d={`${ridges[0]?.path ?? ''} V480H0Z`} fill="var(--theme-bg)" />
-      {ridges.map(line => (
-        <path
-          d={line.path}
-          stroke="currentColor"
-          stroke-width="1.25"
-          stroke-dasharray={line.dotted ? '2 3' : undefined}
-        />
-      ))}
+      <path d={`${ridge(0)} V480H0Z`} fill="var(--theme-bg)" />
+      <use href="/terrain.svg#ridges" />
     </g>
     <path
       d="M170 144v16m-8-8h16M700 144v16m-8-8h16M515 2v16m-8-8h16"
@@ -80,6 +43,26 @@ const ridges = Array.from({ length: 86 }, (_, row) => {
     />
   </svg>
 </div>
+<script is:inline>
+  // Exclude the decorative field from Lumen's initial scan. Its CSS pattern
+  // remains visible until the browser has time for the animated canvas.
+  {
+    const field = document.querySelector('.landscape .ui-dot-field')
+    field.removeAttribute('data-ui-dots')
+
+    const enhance = () => {
+      if (matchMedia('(pointer: coarse)').matches) field.dataset.interactive = 'false'
+
+      field.dataset.uiDots = 'field'
+      window.LumenInitUiPrimitives?.(field)
+    }
+
+    window.addEventListener('load', () => {
+      if (window.requestIdleCallback) window.requestIdleCallback(enhance, { timeout: 1500 })
+      else setTimeout(enhance, 100)
+    }, { once: true })
+  }
+</script>
 <style>
   .landscape {
     position: relative;

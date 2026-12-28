@@ -108,6 +108,7 @@ html:has(.mobile-navigation[open]) {
   gap: 0.6rem;
   align-items: center;
 }
+.menu-fallback,
 .menu-trigger {
   display: none;
 }
@@ -427,8 +428,21 @@ html:has(.mobile-navigation[open]) {
   gap: 0.65rem;
   align-items: center;
 }
-.ui-search-dialog-trigger kbd {
+.header-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.header-search > kbd {
   color: var(--site-ink-soft);
+  pointer-events: none;
+  position: absolute;
+  right: 1rem;
+}
+@container (width > 64rem) {
+  .header-search:has(> kbd) .ui-search-dialog-trigger {
+    padding-right: 4.5rem;
+  }
 }
 .site-header .ui-theme-toggle {
   border: none;
@@ -463,7 +477,19 @@ html:has(.mobile-navigation[open]) {
     padding-left: 0;
     border: 0;
   }
-  /* Keep ordinary links available until Lumen has enhanced the menu trigger. */
+  /* With scripts disabled keep all links. While scripts load, reserve the
+     menu button's space with a working link to the same destinations. */
+  @media (scripting: enabled) {
+    .header-inner .desktop-navigation {
+      display: none;
+    }
+    .menu-fallback:has(+ .menu-trigger:not([data-ui-bound='true'])) {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+    }
+  }
   .desktop-navigation {
     order: 3;
     justify-content: space-between;
@@ -486,7 +512,7 @@ html:has(.mobile-navigation[open]) {
     min-width: 44px;
   }
   .ui-search-dialog-trigger .ui-button__content > span:not(.ui-icon),
-  .ui-search-dialog-trigger kbd,
+  .header-search kbd,
   .menu-trigger .ui-button__content > span:not(.ui-icon) {
     display: none;
   }
