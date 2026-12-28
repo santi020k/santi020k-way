@@ -147,6 +147,80 @@ describe('git task', { concurrency: 8 }, () => {
     assert.equal(readFileSync(path.join(kept, 'record'), 'utf8'), 'kept')
   })
 
+  test('cleanup keeps a folder with skip-worktree or assume-unchanged entries', async t => {
+    const { ok, commit, start } = await setup(t)
+    const folder = await start('feat/hidden')
+
+    await commit('hidden.txt', 'committed', folder)
+
+    await ok(['merge', '-q', '--ff-only', 'feat/hidden'])
+
+    const verifyHidden = async flag => {
+      await ok(['update-index', flag, 'hidden.txt'], folder)
+
+      writeFileSync(path.join(folder, 'hidden.txt'), 'local only')
+
+      assert.match(await ok(['task', 'clean', 'feat/hidden', '--apply']), /feat\/hidden: 1 skip-worktree or assume-unchanged entry/u)
+
+      assert.equal(readFileSync(path.join(folder, 'hidden.txt'), 'utf8'), 'local only')
+
+      assert.ok(await exists(ok, 'feat/hidden'))
+
+      await ok(['update-index', flag.replace('--', '--no-'), 'hidden.txt'], folder)
+
+      await ok(['checkout', '--', 'hidden.txt'], folder)
+    }
+
+    await verifyHidden('--skip-worktree')
+
+    await verifyHidden('--assume-unchanged')
+
+    await ok(['task', 'clean', 'feat/hidden', '--apply'])
+
+    assert.ok(!existsSync(folder))
+  })
+
+  test('lands only when the check leaves the task clean and its commit unchanged', async t => {
+    const { git, ok, commit, start } = await setup(t)
+    const folder = await start('feat/checked')
+
+    await commit('checked.txt', 'x', folder)
+
+    const releaseBefore = await ok(['rev-parse', 'release/v1.1.0'])
+
+    const stray = await git(['task', 'finish', '--check', 'echo x > stray.txt'], folder)
+
+    assert.equal(stray.code, 1, stray.text)
+
+    assert.match(stray.text, /uncommitted or hidden changes[\s\S]*stray\.txt/u)
+
+    rmSync(path.join(folder, 'stray.txt'))
+
+    const moved = await git(['task', 'finish', '--check', 'git commit -q --allow-empty -m "chore: during check"'], folder)
+
+    assert.equal(moved.code, 1, moved.text)
+
+    assert.match(moved.text, /changed the commit/u)
+
+    await ok(['update-index', '--assume-unchanged', 'checked.txt'], folder)
+
+    const hidden = await git(['task', 'finish', '--check', 'true'], folder)
+
+    assert.equal(hidden.code, 1, hidden.text)
+
+    assert.match(hidden.text, /hidden changes[\s\S]*checked\.txt/u)
+
+    assert.equal(await ok(['rev-parse', 'release/v1.1.0']), releaseBefore)
+
+    assert.ok(existsSync(folder))
+
+    await ok(['update-index', '--no-assume-unchanged', 'checked.txt'], folder)
+
+    await ok(['task', 'finish', '--check', 'true'], folder)
+
+    assert.ok(!existsSync(folder))
+  })
+
   test('finishing preserves nested ignored directories exactly once', async t => {
     const { commit, ok, start } = await setup(t)
     const folder = await start('fix/nested')

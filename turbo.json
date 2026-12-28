@@ -5,6 +5,7 @@
     "standards/**",
     "docs/**",
     "skills/**",
+    "agents/**",
     "templates/**",
     "scripts/build-*.mjs",
     "scripts/lib/website-sources.mjs"

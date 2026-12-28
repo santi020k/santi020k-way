@@ -156,6 +156,15 @@ const worktrees = () => {
 const changes = folder => list(tryGit(['status', '--porcelain', '-z', '--no-renames', '--untracked-files=all'], folder).out)
   .map(entry => entry.slice(3))
 
+// Skip-worktree and assume-unchanged entries hide changes from git status, so a folder with them is never clean.
+const hiddenEntries = folder => {
+  const result = tryGit(['ls-files', '-v', '-z'], folder)
+
+  if (!result.ok) throw new Stop(`Could not check hidden index entries in ${folder}: ${result.err}`)
+
+  return list(result.out).filter(entry => /^[a-zS] /u.test(entry)).map(entry => entry.slice(2))
+}
+
 const sample = (items, limit = 8) => [
   ...items.slice(0, limit).map(item => `  ${item}`),
   ...items.length > limit ? [`  and ${items.length - limit} more`] : []
@@ -405,9 +414,15 @@ const blockersOf = tree => {
 
   const dirty = changes(tree.folder)
 
-  return dirty.length > 0 ?
-    [`${plural(dirty.length, 'uncommitted file')}`] :
-    usersOf(tree.folder)
+  if (dirty.length > 0) return [`${plural(dirty.length, 'uncommitted file')}`]
+
+  const hidden = hiddenEntries(tree.folder)
+
+  if (hidden.length > 0) {
+    return [`${hidden.length} skip-worktree or assume-unchanged ${hidden.length === 1 ? 'entry' : 'entries'}`]
+  }
+
+  return usersOf(tree.folder)
 }
 
 const isRecent = tree => {
@@ -595,7 +610,7 @@ const audit = () => {
     if (tree.missing) continue
 
     const dirty = git(['status', '--porcelain', '--untracked-files=normal'], tree.folder)
-    const hidden = list(git(['ls-files', '-v', '-z'], tree.folder)).filter(entry => /^[a-zS] /u.test(entry))
+    const hidden = hiddenEntries(tree.folder)
 
     if (dirty) findings.push(`Uncommitted work in ${tree.folder}.`)
 
@@ -693,10 +708,11 @@ const mergeRelease = (tree, branch, target) => {
   ], 2)
 }
 
-const land = (branch, target) => {
-  const tip = oid(local(branch))
+const land = (branch, target, tip) => {
   const before = oid(local(target))
   const home = worktrees().find(tree => tree.branch === target && !tree.missing)
+
+  if (oid(local(branch)) !== tip) throw new Stop(`${branch} moved after the check. Nothing landed. Run git task finish again.`)
 
   if (!contains(local(branch), before)) return false
 
@@ -756,6 +772,7 @@ const tidy = (branch, tree, target) => {
 // What lands is exactly what was checked: the release only moves to a commit that already contains it.
 const landChecked = (branch, tree, target, check) => {
   const moved = mergeRelease(tree, branch, target)
+  const tip = oid(local(branch))
 
   if (check) {
     say(`Checking: ${check}`)
@@ -770,7 +787,25 @@ const landChecked = (branch, tree, target, check) => {
     ], 3)
   }
 
-  return inTurn(() => land(branch, target))
+  const head = tryGit(['rev-parse', '-q', '--verify', 'HEAD^{commit}'], tree.folder).out.trim()
+  const current = tryGit(['symbolic-ref', '-q', '--short', 'HEAD'], tree.folder).out.trim()
+
+  if (oid(local(branch)) !== tip || head !== tip || current !== branch) {
+    throw new Stop(`The check changed the commit of ${branch} in ${tree.folder}, so nothing landed. Run git task finish again.`)
+  }
+
+  const dirty = changes(tree.folder)
+  const hidden = hiddenEntries(tree.folder)
+
+  if (dirty.length > 0 || hidden.length > 0) {
+    throw new Stop([
+      `The check left ${tree.folder} with uncommitted or hidden changes, so nothing landed:`,
+      sample([...dirty, ...hidden]),
+      'Commit what belongs to the task or remove what the check created, then run git task finish again.'
+    ])
+  }
+
+  return inTurn(() => land(branch, target, tip))
 }
 
 const finish = (name, { check }) => {

@@ -41,13 +41,39 @@ const linkTarget = file => {
   }
 }
 
+const git = args => {
+  try {
+    return execFileSync('git', ['config', '--global', ...args], { encoding: 'utf8' }).trim()
+  } catch {
+    return ''
+  }
+}
+
+const existing = git(['--get', 'alias.task'])
+
+// The git task alias records the checkout that this script linked last, so a moved checkout stays ours.
+const previous = /^!node "(.+)"$/u.exec(existing)?.[1]
+const aliasSuffix = path.join('skills/merge-into-release/scripts/git-task.mjs')
+
+const knownAlias = previous && path.isAbsolute(previous) && previous.endsWith(`${path.sep}${aliasSuffix}`)
+const roots = knownAlias ? [root, previous.slice(0, -aliasSuffix.length)] : [root]
+
+// Ours only when the link points at exactly this file in this checkout or the recorded one.
+const isOurs = (file, current, target) => {
+  if (!current) return false
+
+  const resolved = path.resolve(path.dirname(file), current)
+  const relative = path.relative(root, target)
+
+  return roots.some(base => resolved === path.join(base, relative))
+}
+
 let refused = 0
 
 for (const [name, target] of links) {
   const file = path.join(home, name)
   const current = linkTarget(file)
-  // A link to the same file in an older checkout is ours too.
-  const ours = Boolean(current?.endsWith(path.relative(root, target)))
+  const ours = isOurs(file, current, target)
 
   if (current !== undefined && !ours) {
     refused += 1
@@ -68,17 +94,7 @@ for (const [name, target] of links) {
   }
 }
 
-const git = args => {
-  try {
-    return execFileSync('git', ['config', '--global', ...args], { encoding: 'utf8' }).trim()
-  } catch {
-    return ''
-  }
-}
-
-const existing = git(['--get', 'alias.task'])
-
-if (existing && !existing.includes('git-task.mjs')) {
+if (existing && !knownAlias) {
   refused += 1
 
   console.error('Skipped the git task command: you already have another alias with that name.')
