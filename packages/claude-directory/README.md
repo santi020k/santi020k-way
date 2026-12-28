@@ -1,8 +1,8 @@
 # santi020k Way for Claude Code
 
-Version 0.3.0. Three instruction-only skills for building, reviewing, and releasing software with evidence-based checks.
+Version 0.3.1. Three instruction-only skills for building, reviewing, and releasing software with evidence-based checks.
 
-This directory edition contains only skill instructions. It has no scripts, hooks, commands, agents, MCP servers, or bundled configuration, and it does not need an account, a token, or network access.
+This directory edition contains skill instructions and nothing else. It ships no scripts, hooks, servers, or bundled setup, and it needs no account, credential, or network access.
 
 ## Skills
 
@@ -14,20 +14,20 @@ This directory edition contains only skill instructions. It has no scripts, hook
 
 ## Example prompts
 
-1. "Use way-build to add input validation to the user signup handler, with tests, and run this repo's lint, type-check, and tests."
-2. "Use way-review to review my branch against main. List the required fixes separately from preferences."
-3. "Use way-release to audit our release workflow for safe retries and immutable tags, then tell me what version the next release should be."
+1. "Use way-build to add input validation to the user signup handler, with tests, and run this repository's lint, type, and test checks."
+2. "Use way-review to review my branch against the main branch. List the required fixes separately from preferences."
+3. "Use way-release to audit our release workflow for safe retries and immutable tags, then tell me what the next version should be."
 
 ## Limitations
 
-- The skills are guidance for Claude, not enforcement. They don't install linters, hooks, or CI. They rely on the checks your repository already has.
-- Command examples assume pnpm and common script names such as lint, typecheck, test, and check. Claude should use the names your project actually defines.
-- The skills never push, open pull requests, publish, deploy, or send messages on their own. Those steps need your explicit permission in the conversation.
-- This edition doesn't include the full reference library of the main santi020k Way plugin. Each skill is self-contained.
+- The skills guide Claude and enforce nothing on their own. They add no linters, hooks, or continuous integration and rely on the checks your repository already has.
+- Claude follows the check names and tooling your project already defines.
+- The skills never push, open pull requests, publish, deploy, or send messages by themselves. Those steps need your explicit permission in the conversation.
+- This edition leaves out the full reference library of the main santi020k Way plugin. Each skill is self-contained.
 
 ## Data handling
 
-The plugin collects, stores, and transmits nothing. The skills tell Claude to read your local repository files and run your existing local commands, the same way Claude Code normally works. Everything follows your Claude Code permission settings. The skills also tell Claude to keep secrets, tokens, and personal data out of code, logs, and reports.
+The plugin collects, stores, and transmits nothing. The skills ask Claude to read your local repository and run the checks it already defines, the same way Claude Code normally works. Every action follows the permissions you grant in Claude Code. The skills also ask Claude to keep secrets, credentials, and personal data out of code, logs, and reports.
 
 ## Support
 
