@@ -739,6 +739,11 @@ const land = (branch, target, tip) => {
 const tidy = (branch, tree, target) => {
   const tip = oid(local(branch))
 
+  // Ordinary Git commits and post-merge hooks can advance the task outside the task lock.
+  if (!tip || !contains(local(target), tip)) {
+    return say(`Kept ${branch}: ${target} does not contain its latest commit. Run git task finish again.`)
+  }
+
   if (tree?.main) {
     const taken = worktrees().find(item => item.branch === target)
 

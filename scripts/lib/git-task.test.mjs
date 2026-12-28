@@ -737,6 +737,48 @@ describe('git task', { concurrency: 8 }, () => {
     assert.ok(!existsSync(folder))
   })
 
+  test('keeps the task when a post-merge hook commits to it after landing', async t => {
+    const { git, ok, commit, start, repo } = await setup(t)
+    const folder = await start('feat/hooked')
+
+    await commit('hooked.txt', 'h', folder)
+
+    const landed = await ok(['rev-parse', 'feat/hooked'])
+
+    mkdirSync(path.join(repo, '.git/hooks'), { recursive: true })
+
+    // Runs only on the release side, once, and adds a newer commit to the task.
+    writeFileSync(path.join(repo, '.git/hooks/post-merge'), [
+      '#!/bin/sh',
+      '[ "$(git rev-parse --abbrev-ref HEAD)" = release/v1.1.0 ] || exit 0',
+      `[ -e "${path.join(repo, '.git/hooked')}" ] && exit 0`,
+      `touch "${path.join(repo, '.git/hooked')}"`,
+      'unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE',
+      `git -C "${folder}" commit -q --allow-empty -m "chore: after landing"`,
+      ''
+    ].join('\n'), { mode: 0o755 })
+
+    await git(['task', 'finish'], folder)
+
+    assert.ok(existsSync(path.join(repo, '.git/hooked')))
+
+    assert.equal(readFileSync(path.join(repo, 'hooked.txt'), 'utf8'), 'h')
+
+    assert.ok(await exists(ok, 'feat/hooked'))
+
+    assert.ok(existsSync(folder))
+
+    const tip = await ok(['rev-parse', 'feat/hooked'])
+
+    assert.notEqual(tip, landed)
+
+    assert.equal(await ok(['rev-parse', 'feat/hooked^'], folder), landed)
+
+    assert.equal(await ok(['rev-parse', 'HEAD'], folder), tip)
+
+    assert.equal((await git(['merge-base', '--is-ancestor', tip, 'release/v1.1.0'])).code, 1)
+  })
+
   test('refuses protected names and repositories without a release branch', async t => {
     const { git } = await setup(t, { release: null })
 
