@@ -40,7 +40,7 @@ const related = readCatalog().entries.filter(entry =>
       <h2>Example request</h2>
       <SkillExample name={title} />
       <h2>Instructions</h2>
-      <div set:html={result.code} />
+      <div set:html={result.code.replaceAll('<table>', '<table tabindex="0">')} />
     </article>
   </div>
 </Base>
