@@ -7,6 +7,8 @@ tools:
   # pnpm check runs Tilde through check:spelling.
   tilde: reported
 tasks:
+  # pnpm check runs Pawl through ESLint and Prettier on the file types in docs/implementation.md.
+  pawl: off
   repository-check: { name: Repository check (check), run: [pnpm, run, check] }
 hooks:
   commit-msg:
@@ -14,12 +16,8 @@ hooks:
       pass_hook_args: true
       run: [pnpm, exec, commitprompt, validate, --input]
   pre-commit:
-    - {
-        name: 'Validate source, types, and formatting',
-        run: [pnpm, run, pre-commit]
-      }
+    - name: Validate source, types, and formatting
+      run: [pnpm, run, pre-commit]
   pre-push:
-    - {
-        name: 'Verify repository, browser behavior, and release archives',
-        run: [pnpm, run, pre-push]
-      }
+    - name: Verify repository, browser behavior, and release archives
+      run: [pnpm, run, pre-push]
