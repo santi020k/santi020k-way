@@ -1,1 +1,8 @@
-{ "mcpServers": { "way": { "url": "https://way.santi020k.com/mcp" } } }
+{
+  "mcpServers": {
+    "way": {
+      "url": "https://way.santi020k.com/mcp",
+      "extensions": { "com.openai": { "auth": { "type": "none" } } }
+    }
+  }
+}
