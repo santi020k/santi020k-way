@@ -103,7 +103,7 @@ test('npm recovery returns the pinned installer for the published 0.3.0 tags onl
     'recovery must not create or move tags')
 
   const annotated = publishedTags({
-    'ls-remote refs/tags/v0.3.0': `tagobject\trefs/tags/v0.3.0\n${recovery.commit}\trefs/tags/v0.3.0^{}`
+    'ls-remote refs/tags/v0.3.0': `0123456789abcdef0123456789abcdef01234567\trefs/tags/v0.3.0\n${recovery.commit}\trefs/tags/v0.3.0^{}`
   })
 
   assert.equal(verifyNpmRecovery({ version, git: annotated.git }), recovery.installer)
