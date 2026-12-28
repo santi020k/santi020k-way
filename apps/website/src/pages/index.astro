@@ -30,6 +30,8 @@ const chapters = [
   ],
   ['history', 'Changelog', 'Check what changed and how to upgrade.']
 ] as const
+
+const chapterNumber = (index: number) => String(index).padStart(2, '0')
 ---
 
 <Base
@@ -47,14 +49,15 @@ const chapters = [
         build<span>.</span>
       </h1>
       <p>
-        Standards, agent skills and the Git workflow we use to ship software with Codex and Claude Code.
+        See how we plan, review and ship a change. Use the same standards
+        with Codex and Claude Code.
       </p>
       <div class="hero-links">
-        <a class="begin" href="/start/">
-          Get started <Icon name="arrow-right" />
+        <a class="begin" href="/standards/way-of-working/">
+          Read the guide <Icon name="arrow-right" />
         </a>
-        <a href="/standards/way-of-working/">
-          Read the way of working <Icon name="arrow-up-right" />
+        <a class="setup" href="/start/">
+          <Icon name="terminal" /> Set up your agent
         </a>
       </div>
     </div>
@@ -63,14 +66,14 @@ const chapters = [
   <section class="chapters" aria-labelledby="contents">
     <div class="index-label">
       <h2 id="contents">Explore the handbook</h2>
-      <span>01 — 06</span>
+      <span>{chapterNumber(chapters.length)} chapters</span>
     </div>
     <div class="chapter-grid">
       {chapters.map(([icon, title, summary], i) => (
         <a href={navigation.find(page => page.label === title)?.href}>
           <div>
             <Icon name={icon} />
-            <span>0{i + 1}</span>
+            <span>{chapterNumber(i + 1)}</span>
           </div>
           <h3>
             {title} <Icon name="arrow-up-right" />
@@ -125,6 +128,8 @@ const chapters = [
   }
   .edition {
     width: fit-content;
+    min-height: 44px;
+    margin-block: -0.75rem;
     flex-wrap: wrap;
   }
   .edition span {
@@ -157,23 +162,32 @@ const chapters = [
   .hero-links {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 1.25rem;
+    max-width: 25rem;
+    gap: 0.75rem;
     margin-top: 1.5rem;
   }
   .hero-links a {
     display: inline-flex;
+    flex: 1 1 11.5rem;
+    justify-content: center;
+    border-radius: 100px;
+    padding: 0.65rem 1rem;
     align-items: center;
     gap: 0.55rem;
     font-size: 0.925rem;
     font-weight: 550;
-    min-height: 44px;
+    min-height: 3.25rem;
   }
   .begin {
     background: var(--site-brand-solid);
     color: var(--site-brand-mark-ink);
-    border-radius: 100px;
-    padding: 0.8rem 1.4rem;
+  }
+  .setup {
+    border: 1px solid var(--site-line);
+    background: var(--site-surface);
+  }
+  .setup:hover {
+    border-color: currentColor;
   }
   .begin:hover {
     background: var(--site-brand-hover);
@@ -187,8 +201,16 @@ const chapters = [
     border-block: 1px solid var(--site-line);
   }
   .index-label h2 {
-    font: inherit;
-    letter-spacing: inherit;
+    font-family: var(--ui-font);
+    line-height: 1.2;
+    font-size: clamp(1.25rem, 2.2cqi, 1.65rem);
+    text-transform: none;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .index-label span {
+    flex: none;
+    color: var(--site-ink-soft);
   }
   .chapter-grid {
     display: grid;
@@ -248,14 +270,14 @@ const chapters = [
   }
   @container (width < 56rem) {
     .hero-links {
-      gap: 0.25rem 0.875rem;
+      gap: 0.6rem;
     }
     .hero-links a {
       font-size: 0.85rem;
       gap: 0.4rem;
-    }
-    .begin {
-      padding: 0.65rem 1rem;
+      flex-basis: 10rem;
+      min-height: 44px;
+      padding: 0.5rem 0.625rem;
     }
     .edition,
     .index-label {
@@ -316,10 +338,6 @@ const chapters = [
   @container (width < 20rem) {
     .edition b, .edition span, .index-label span {
       display: none;
-    }
-    .hero-links a {
-      justify-content: center;
-      width: 100%;
     }
   }
 </style>
