@@ -153,6 +153,9 @@ Quality owns the [bundled Way preset](https://github.com/santi020k/quality/blob/
 The copy in `packages/way/quality/santi020k.yml` records the original v1 policy.
 Update the built-in policy in Quality. A Way website deployment or npm release cannot change it.
 Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
+That resolution is a consumer feature. This repository pins Quality CLI 5.0.0 for its own hooks,
+incremental CI and parity checks and keeps its full `quality.yml` without `extends`. Adopt the
+preset here only through a separate upgrade that moves the pinned CLI and action to 5.1.
 
 Teams can ship a separate package with a root `quality.yml` included in its npm files.
 Install it in the consuming repository and use `extends: "@team/quality-preset"`.
@@ -163,7 +166,7 @@ Quality reads `node_modules/@team/quality-preset/quality.yml` without running a 
 Install locked dependencies before checks in CI. Review hooks and commands as executable code.
 Use one base, keep deployment settings in the repository, and omit `extends` from the package.
 
-Run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
+With Quality 5.1, run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
 repository. Review the preview against the original file, including comments, then compare
 `quality config show` before and after adoption. For a new project, start with
 `version: 1` and `extends: "@santi020k/way"`. Quote the name in YAML. The original `santi020k@1` alias still works. Add `profile: recommended` separately to enable
@@ -193,18 +196,37 @@ requires approval for both GitHub and npm. A separate job with read-only reposit
 uses OIDC to publish the verified GitHub installer with provenance after marketplace publication.
 See the [first-release setup](release-v0.3.0.md#set-up-npm-before-the-first-release).
 
+#### Why the custom release steps remain
+
+Way uses Changesets to preview version changes with `pnpm changeset status --since <base>`.
+Quality 5 gates validation here. Way keeps its own publication workflow because the installer,
+plugin archives and marketplace tag share a release. `scripts/publish-release.mjs` publishes versioned GitHub assets from the checked
+main commit. `scripts/marketplace-tag.mjs` builds the combined Codex and Claude marketplace tree
+in a temporary index and refuses to move an existing tag. The `recover_npm` dispatch input
+is restricted to the 0.3.0 installer already attached to the GitHub Release, verified by its SHA-256,
+without touching tags or assets. That lets a failed npm step be retried without a second
+release. Deployment writes the commit SHA to `version.json`, and `scripts/smoke-website.mjs`
+requires the public site to report that same commit. A successful Wrangler upload alone cannot
+prove that the live site serves the merged revision. Quality’s native revision file uses a `revision` field. Way’s public endpoint and smoke test both use `commit`.
+
 ## Incremental checks
 
-Keep `check` as the required status. The `repository` job always runs `pnpm check` and packages both plugins.
-Only after it succeeds can the selected browser job install Chromium and test the website. The final gate
+Keep `check` as the required status. The `repository` job runs `pnpm check:fast` (policy, offline planner
+fixtures, spelling and formatting), builds and checks artifacts, then packages the installer and plugins.
+Only an explicit reuse decision skips `pnpm ci:code` (lint, type checking and tests). The packaging step
+builds its own inputs. Local `pnpm check` and pre-push still run all checks in their respective gates.
+Only after the repository job succeeds can the selected browser job install Chromium and test the website. The final gate
 checks the plan and both results, including unexpected skips. Deploy, release and manual runs
 select both jobs. PR title validation runs independently.
 
 The pinned Quality action reads `.github/incremental-ci.json` and `quality-validation.json`.
 The latter lists shared website inputs, including catalog sources, and files read only by
 the repository checks. Keep these lists current when adding build inputs. Unclassified paths
-trigger both jobs. A README follow-up can reuse a successful browser job from an ancestor
-within four hours on the same PR, head repository, branch, workflow and base SHA. Failed or
+trigger both jobs. A README follow-up can reuse successful code and browser results from an ancestor
+within four hours on the same PR, head repository, branch, workflow and base SHA.
+Keep the base SHA suffix in the run name. The planner reads it as the original base even when GitHub
+updates the PR metadata. Run `pnpm check:incremental` after changing the graph. For a committed diff use
+`pnpm exec quality impact plan --config quality-validation.json --base <base> --head HEAD`. Failed or
 cancelled browser jobs retry. Missing API evidence or an incomplete comparison runs both jobs.
 Check the planner summary on the next PR. Compare a README edit with a catalog edit and confirm
 the gate stays green only with all selected results. Apply `ci:full` before pushing to force both.
@@ -214,7 +236,7 @@ Run `pnpm exec quality ci parity` to compare local versions. For current hosted 
 The gate covers the optional browser job. A local parity pass alone cannot establish readiness.
 
 On a clean, trusted checkout with Chromium installed, collect fresh command-level samples outside
-the repository. Run serially because both commands build into the same directories.
+the repository. Run serially because the commands build into the same directories.
 
 ```sh
 out=$(mktemp -d)
