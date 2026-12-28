@@ -41,7 +41,7 @@ map into the detailed standards. Repository-specific decisions keep their own sc
 
 ## Install Way in a project
 
-From the project root with Node 22.22.3 or later, run this after the 0.3.0 npm release.
+From the project root with Node 22.23.4 or later, run this after the 0.3.0 npm release.
 
 ```sh
 npx @santi020k/way
@@ -91,7 +91,7 @@ for the package layout and migration preview.
 
 ## Start locally
 
-Requires Node >=22.22.3 and pnpm 10.34.3.
+Requires Node >=22.23.4 and pnpm 10.34.3.
 
 ```sh
 pnpm install --frozen-lockfile
