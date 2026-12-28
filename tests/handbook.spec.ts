@@ -36,9 +36,9 @@ test('search finds skills, standards and routes with keyboard and pointer', asyn
 
   await page.keyboard.press('Enter')
 
-  await expect(page).toHaveURL('/skills/#merge-into-release')
+  await expect(page).toHaveURL('/skills/merge-into-release/')
 
-  await expect(page.locator('#merge-into-release')).toBeInViewport()
+  await expect(page.getByRole('heading', { level: 1, name: 'merge-into-release' })).toBeInViewport()
 
   await page.goBack()
 

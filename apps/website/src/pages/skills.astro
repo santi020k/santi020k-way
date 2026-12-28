@@ -34,7 +34,7 @@ import { skills } from '../lib/handbook'
     <div class="catalog-grid">
       {skills.map(skill => (
         <section id={skill.title} class="catalog-entry" data-skill>
-          <h2>{skill.title}</h2>
+          <h2><a class="text-action" href={skill.href}>{skill.title}</a></h2>
           <p>{skill.description}</p>
           <details>
             <summary>How to use it</summary>

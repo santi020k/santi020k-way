@@ -1,0 +1,59 @@
+---
+import { Icon } from '@santi020k/lumen-astro'
+import { readCatalog } from '@santi020k/way/catalog'
+import { getEntry, render } from 'astro:content'
+
+import SkillExample from '../../components/SkillExample.astro'
+import Base from '../../layouts/Base.astro'
+import { skills } from '../../lib/handbook'
+
+export const getStaticPaths = () => skills.map(skill => ({
+  params: { name: skill.title },
+  props: skill
+}))
+
+const { title, description, source } = Astro.props
+const skill = await getEntry('skills', title)
+
+if (!skill) throw new Error(`Missing instructions for ${title}`)
+
+const { Content } = await render(skill)
+const related = readCatalog().entries.filter(entry =>
+  source.includes(`(references/${entry.id}.md)`) ||
+  entry.id === 'way-of-working' ||
+  (entry.id === 'release' && title.includes('release')) ||
+  (entry.id === 'design' && ['polish-design', 'bilingual-copy', 'ios-simulator-check'].includes(title))
+)
+---
+
+<Base title={title} description={description}>
+  <header class="document-intro">
+    <a class="back-link" href="/skills/"><Icon name="arrow-left" />All skills</a>
+    <h1>{title}</h1>
+    <p class="lead">{description}</p>
+  </header>
+  <div class="document-layout">
+    <aside class="provenance">
+      <h2>Related standards</h2>
+      {related.map(entry => <a href={`/standards/${entry.id}/`}>{entry.title}</a>)}
+      <a href={`/skills/${title}.txt`}>Plain text instructions</a>
+    </aside>
+    <article class="prose">
+      <h2>Example request</h2>
+      <SkillExample name={title} />
+      <h2>Instructions</h2>
+      <Content />
+    </article>
+  </div>
+</Base>
+<style>
+  h1, article {
+    overflow-wrap: anywhere;
+  }
+  aside a {
+    display: block;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    padding-block: 0.75rem;
+  }
+</style>

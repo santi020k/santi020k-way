@@ -10,6 +10,8 @@ export default defineConfig({
   markdown: { processor: unified({ remarkPlugins: [handbookMarkdown] }) },
   vite: {
     build: {
+      // Share one cacheable stylesheet across the static handbook routes.
+      cssCodeSplit: false,
       rolldownOptions: {
         output: {
           codeSplitting: {

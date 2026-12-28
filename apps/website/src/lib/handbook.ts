@@ -12,7 +12,7 @@ export const skills = Object.values(files).map(source => {
 
   if (!title || !description) throw new Error('Missing skill metadata')
 
-  return { title, description, href: `/skills/#${title}`, meta: 'Skill', source }
+  return { title, description, href: `/skills/${title}/`, meta: 'Skill', source }
 }).sort((left, right) => left.title.localeCompare(right.title))
 
 export const tools = ([

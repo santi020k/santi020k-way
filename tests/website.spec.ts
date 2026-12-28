@@ -32,6 +32,8 @@ const expectAccessibleRoute = async (page: Page, route: string): Promise<void> =
 test('/ is accessible and fits the viewport', async ({ page }, testInfo) => {
   await expectAccessibleRoute(page, '/')
   await expect(page.locator('h1')).toHaveCount(1)
+  await expect(page.locator('.landscape canvas')).toBeAttached()
+  await expect.poll(() => page.locator('.terrain use').evaluate(node => node instanceof SVGUseElement && node.getBBox().width)).toBe(800)
 
   await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true })
 })
@@ -61,7 +63,7 @@ test('home keeps the terrain clear of the copy as the layout reflows', async ({ 
   })
 })
 
-for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/ecosystem/', '/workflow/', '/changelog/']) {
+for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/skills/merge-into-release/', '/ecosystem/', '/workflow/', '/changelog/']) {
   test(`${route} is accessible and fits the viewport`, async ({ page }) => {
     await expectAccessibleRoute(page, route)
     await expect(page.locator('h1')).toHaveCount(1)
