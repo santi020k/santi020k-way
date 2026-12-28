@@ -14,3 +14,8 @@ words = [
 [[overrides]]
 files = ["templates/pr-title.yml"]
 words = ["amannn"]
+
+# Inter uses the OpenType optical size axis tag in its font filename.
+[[overrides]]
+files = ["apps/website/src/layouts/Base.astro"]
+words = ["opsz"]

@@ -4,7 +4,9 @@ import '@santi020k/lumen-astro/styles/themes/dots.css'
 import '../styles/site.css'
 import '../styles/navigation.css'
 
+import inter from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
 import UIPrimitives from '@santi020k/lumen-astro/runtime'
+import geist from '@santi020k/lumen-core/fonts/geist-latin.woff2?url'
 
 import Search from '../components/Search.astro'
 import SiteFooter from '../components/SiteFooter.astro'
@@ -54,6 +56,8 @@ const schema = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={geist} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin="anonymous" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content="Santiago Molina" />
