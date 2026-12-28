@@ -50,8 +50,8 @@ Browser tests start their own preview at `http://127.0.0.1:4329`; set `WAY_TEST_
 port when running concurrent worktrees. An existing server is never reused.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
-The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v4.7.0)
-4.7.0 and sets up hooks. Run `pnpm hooks:install` to reinstall them and `pnpm exec quality hooks status`
+The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v5.0.0)
+5.0.0 and sets up hooks. Run `pnpm hooks:install` to reinstall them and `pnpm exec quality hooks status`
 to inspect them. Pre-commit checks policy, lint, types and formatting without rewriting staged files.
 Commit-msg validates Commitprompt conventions and pre-push runs `pnpm verify`. CI and source archives
 skip automatic setup. Resolve any conflicts with existing hook managers before installing.

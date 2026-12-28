@@ -1,4 +1,5 @@
 {
+  "baseFromRunName": true,
   "workflow": "check.yml",
   "impact": "quality-validation.json",
   "jobs": {
