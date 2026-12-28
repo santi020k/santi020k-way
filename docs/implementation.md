@@ -145,10 +145,16 @@ Installer tests use temporary physical directories and fake tools, never live ag
 
 ### Shared Quality policy
 
-`packages/way/quality/santi020k.yml` owns the first version of the shared policy. Quality
-5.1 bundles a copy as `@santi020k/way@1` so local checks and CI can run offline. Keep that version
-stable. Ship changes to the policy under a new version and compare the bundled file with
-the corresponding Way source before release.
+Quality owns the [bundled Way preset](https://github.com/santi020k/quality/blob/main/crates/quality-cli/templates/santi020k-v1.yml).
+The copy in `packages/way/quality/santi020k.yml` records the original v1 policy.
+Update the built-in policy in Quality. A Way website deployment or npm release cannot change it.
+Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
+
+Teams can ship a separate package with a root `quality.yml` included in its npm files.
+Install it in the consuming repository and use `extends: "npm:@team/quality-preset"`.
+Quality reads `node_modules/@team/quality-preset/quality.yml` without running a package entry point.
+Install locked dependencies before checks in CI. Review hooks and commands as executable code.
+Use one base, keep deployment settings in the repository, and omit `extends` from the package.
 
 Run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
 repository. Review the preview against the original file, including comments, then compare
