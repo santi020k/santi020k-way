@@ -15,6 +15,8 @@ test('the Codex directory package declares one public server and complete review
     }
   })
   assert.equal(manifest.version, json('../mcp/package.json').version)
+  assert.ok(manifest.interface.shortDescription.length <= 30,
+    'The directory portal limits interface.shortDescription to 30 characters')
   assert.equal(review.test_cases.positive.length, 5)
   assert.equal(review.test_cases.negative.length, 3)
   assert.deepEqual([...new Set(review.test_cases.positive.map(item => item.tools_triggered))].sort(),
