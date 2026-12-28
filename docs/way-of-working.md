@@ -186,7 +186,7 @@ tests and release packaging. These commands are Way's gates, not commands to ass
 
 Report exactly what ran and where it ran. A local test, a passing CI job, a physical-device check,
 a successful deployment, and a published package prove different things. If a check is blocked,
-name the command, diagnostic, and remaining action. Never call an unrun check successful.
+name the command, diagnostic, and remaining action. Only report a check as successful after it passes.
 
 ## Collaborate effectively
 
