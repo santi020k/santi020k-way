@@ -6,6 +6,7 @@ html:has(.mobile-navigation[open]) {
   scrollbar-gutter: stable;
 }
 .site-header {
+  container-type: inline-size;
   position: sticky;
   top: 0;
   z-index: 5;
@@ -327,47 +328,20 @@ html:has(.mobile-navigation[open]) {
   }
 }
 @media (max-width: 1024px) {
-  .header-inner {
-    min-height: 76px;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    padding-block: 1rem;
-  }
   .wordmark {
-    gap: 0.5rem;
+    gap: 0.3rem;
     font-size: 1rem;
-  }
-  .header-utilities {
-    margin-left: auto;
-    padding-left: 0;
-    border: 0;
-  }
-  /* Keep ordinary links available until Lumen has enhanced the menu trigger. */
-  .desktop-navigation {
-    order: 3;
-    justify-content: space-between;
-    width: 100%;
-  }
-  .desktop-navigation > a {
-    padding-inline: 0.5rem;
-    font-size: 0.75rem;
-  }
-  .site-header:has(.menu-trigger[data-ui-bound='true']) .desktop-navigation {
-    display: none;
-  }
-  .menu-trigger[data-ui-bound='true'] {
-    display: inline-flex;
   }
   .footer-main {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-    gap: 2.5rem 1.5rem;
-    padding-block: 3rem;
+    gap: 1.5rem 1rem;
+    padding-block: 2rem;
   }
   .footer-identity {
     grid-column: 1 / -1;
   }
   .footer-statement {
-    font-size: 2.15rem;
+    font-size: clamp(1.6rem, 6vw, 2.15rem);
   }
   .footer-links h2 {
     margin-bottom: 0.25rem;
@@ -382,18 +356,6 @@ html:has(.mobile-navigation[open]) {
   .footer-credit {
     order: 3;
     width: 100%;
-  }
-}
-@media (max-width: 360px) {
-  .site-header .menu-trigger {
-    min-width: 44px;
-    padding-inline: 0.7rem;
-  }
-  .menu-trigger .ui-button__content > span:not(.ui-icon) {
-    display: none;
-  }
-  .mobile-navigation-bar .wordmark {
-    font-size: 0.9375rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -421,12 +383,51 @@ html:has(.mobile-navigation[open]) {
 .site-header .ui-theme-toggle {
   border: none;
 }
-.wordmark img {
+.wordmark svg {
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
 }
 @media (max-width: 1024px) {
+  .site-header:not(:has(.menu-trigger[data-ui-bound='true'])) {
+    position: static;
+  }
+  .wordmark svg {
+    width: 32px;
+    height: 32px;
+  }
+}
+@container (width <= 64rem) {
   .header-inner {
+    min-height: 66px;
+    gap: 0.5rem;
+    flex-wrap: wrap;
     padding-block: 0.65rem;
+  }
+  .header-inner .wordmark {
+    gap: 0.3rem;
+    font-size: 1rem;
+  }
+  .header-utilities {
+    margin-left: auto;
+    padding-left: 0;
+    border: 0;
+  }
+  /* Keep ordinary links available until Lumen has enhanced the menu trigger. */
+  .desktop-navigation {
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .desktop-navigation > a {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+  .site-header:has(.menu-trigger[data-ui-bound='true']) .desktop-navigation {
+    display: none;
+  }
+  .menu-trigger[data-ui-bound='true'] {
+    display: inline-flex;
   }
   .site-header .ui-search-dialog-trigger {
     border: none;
@@ -448,15 +449,15 @@ html:has(.mobile-navigation[open]) {
   .header-utilities {
     gap: 0.1rem;
   }
-  .wordmark {
-    gap: 0.3rem;
-  }
-  .wordmark img {
+  .header-inner .wordmark svg {
     width: 32px;
     height: 32px;
   }
 }
 @media (max-width: 365px) {
+  .mobile-navigation-bar .wordmark {
+    font-size: 0.9375rem;
+  }
   .site-header .header-inner {
     width: calc(100% - 1.25rem);
   }

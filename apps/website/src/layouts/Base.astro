@@ -27,7 +27,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
     <title>{title} · The santi020k Way</title>
     <meta name="description" content={description} />
     <meta name="author" content="Santiago Molina" />
-    <meta name="theme-color" content="#1a1917" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />

@@ -15,18 +15,18 @@ const chapters = [
   [
     'terminal',
     'Skills',
-    'Give your agent a workflow for building, testing or reviewing a change.'
+    'Teach your agent to build, test and review a change.'
   ],
   [
     'git-branch',
     'Git workflow',
-    'See how a task moves from its own folder into the release branch.'
+    'Follow a task from its own folder to the release branch.'
   ],
   ['layers', 'Ecosystem', 'Choose the right library for your next project.'],
   [
     'box',
     'Architecture',
-    'Trace a guide from Markdown to a plugin and the web.'
+    'See how a Markdown guide becomes a plugin and a web page.'
   ],
   ['history', 'Changelog', 'Check what changed and how to upgrade.']
 ] as const
@@ -47,8 +47,7 @@ const chapters = [
         build<span>.</span>
       </h1>
       <p>
-        Shared standards, agent skills and a Git workflow for building software
-        with Codex and Claude Code.
+        Standards, agent skills and the Git workflow we use to ship software with Codex and Claude Code.
       </p>
       <div class="hero-links">
         <a class="begin" href="/start/">
@@ -97,18 +96,20 @@ const chapters = [
   </section>
 </Base>
 <style>
+  :global(main):has(.hero) {
+    container-type: inline-size;
+  }
   .hero {
     display: grid;
-    grid-template-columns: 43% 57%;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
     align-items: center;
-    padding-block: clamp(3.5rem, 5.8vw, 6rem);
+    padding-block: clamp(2rem, 5cqi, 4rem);
   }
   .hero-copy {
-    position: relative;
-    z-index: 1;
+    overflow-wrap: anywhere;
   }
   .hero :global(.landscape) {
-    margin-inline: -9% min(0px, max(-7%, (75rem - 100vw) / 2));
+    margin-right: clamp(-4rem, (75rem - 100vw) / 2, 0px);
   }
   .edition,
   .index-label,
@@ -124,10 +125,12 @@ const chapters = [
   }
   .edition {
     width: fit-content;
+    flex-wrap: wrap;
   }
   .edition span {
     width: 0.58rem;
     height: 0.58rem;
+    flex: none;
     border-radius: 50%;
     background: var(--signal);
   }
@@ -135,11 +138,11 @@ const chapters = [
     opacity: 0.45;
   }
   h1 {
-    font-size: clamp(5rem, 8.5vw, 8.25rem);
+    font-size: min(10.5cqi, 8.25rem);
     line-height: 0.92;
     letter-spacing: -0.052em;
     font-weight: 600;
-    margin: 1.65rem 0 1.6rem;
+    margin-block: clamp(1rem, 2cqi, 1.6rem);
   }
   h1 span {
     color: var(--signal);
@@ -147,15 +150,16 @@ const chapters = [
   p {
     color: var(--site-ink-soft);
     line-height: 1.6;
-    font-size: 1.15rem;
+    font-size: clamp(1rem, 1.55cqi, 1.15rem);
+    text-wrap: pretty;
     max-width: 27rem;
   }
   .hero-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.5rem;
-    margin-top: 2rem;
+    gap: 0.25rem 1.25rem;
+    margin-top: 1.5rem;
   }
   .hero-links a {
     display: inline-flex;
@@ -166,14 +170,13 @@ const chapters = [
     min-height: 44px;
   }
   .begin {
-    background: var(--site-ink);
-    color: var(--theme-bg);
+    background: var(--site-brand-solid);
+    color: var(--site-brand-mark-ink);
     border-radius: 100px;
     padding: 0.8rem 1.4rem;
   }
   .begin:hover {
-    background: var(--site-brand);
-    color: var(--site-brand-mark-ink);
+    background: var(--site-brand-hover);
   }
   a:hover:not(.begin) {
     color: var(--site-accent);
@@ -189,14 +192,20 @@ const chapters = [
   }
   .chapter-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .chapter-grid a {
-    padding: 2rem;
+    padding: clamp(1.25rem, 2.6cqi, 2rem);
+    overflow-wrap: anywhere;
     border-bottom: 1px solid var(--site-line);
   }
-  .chapter-grid a:not(:nth-child(3n + 1)) {
-    border-left: 1px solid var(--site-line);
+  @container (width >= 56rem) {
+    .chapter-grid a:not(:nth-child(3n + 1)) {
+      border-left: 1px solid var(--site-line);
+    }
+  }
+  .chapter-grid a:is(:hover, :focus-visible) h3 {
+    color: var(--site-accent);
   }
   .chapter-grid a:hover {
     background: var(--site-surface);
@@ -227,49 +236,90 @@ const chapters = [
     grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 2rem;
-    padding: 6rem 0;
+    padding-block: clamp(2.5rem, 7cqi, 5rem);
+    overflow-wrap: anywhere;
+  }
+  .intro-note :global(.ui-dots__canvas) {
+    max-width: 100%;
+    height: auto;
   }
   .intro-note p {
     margin: 1.4rem 0;
   }
-  @media (max-width: 900px) {
-    .hero {
-      grid-template-columns: 1fr;
-      padding-block: 3rem 1.7rem;
-    }
-    .hero :global(.landscape) {
-      margin: 1.7rem 0 0;
-    }
-    .chapter-grid,
-    .intro-note {
-      grid-template-columns: 1fr;
-    }
-    .chapter-grid a {
-      padding: 1.5rem 0;
-    }
-    .chapter-grid a:not(:nth-child(3n + 1)) {
-      border-left: none;
-    }
+  @container (width < 56rem) {
     .hero-links {
-      gap: 0.65rem 1rem;
+      gap: 0.25rem 0.875rem;
     }
     .hero-links a {
-      font-size: 0.82rem;
+      font-size: 0.85rem;
+      gap: 0.4rem;
     }
     .begin {
       padding: 0.65rem 1rem;
     }
-    .edition {
+    .edition,
+    .index-label {
       font-size: 0.65rem;
+      gap: 0.55rem;
     }
-    .intro-note {
-      padding: 3rem 0;
+    .chapter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .chapter-grid a:nth-child(even) {
+      border-left: 1px solid var(--site-line);
+    }
+  }
+  @container (width < 43rem) {
+    .hero, .intro-note {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.3rem;
+    }
+    .hero {
+      padding-bottom: 1.25rem;
+    }
+    .hero :global(.landscape) {
+      width: min(100%, 29rem);
+      margin-inline: auto;
     }
     h1 {
-      font-size: min(21vw, 6.5rem);
+      font-size: min(22cqi, 6rem);
     }
-    p {
-      font-size: 1.05rem;
+    .intro-note p {
+      margin-block: 1rem;
+    }
+  }
+  @container (width < 34rem) {
+    .chapter-grid {
+      display: block;
+    }
+    .chapter-grid a, .chapter-grid a:nth-child(even) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.35rem 1rem;
+      padding: 1.35rem 0;
+      border-left: 0;
+    }
+    .chapter-grid a > div {
+      grid-row: span 2;
+      flex-direction: column;
+      justify-content: start;
+      padding-top: 0.2rem;
+    }
+    h3 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    .chapter-grid p {
+      font-size: 0.9375rem;
+    }
+  }
+  @container (width < 20rem) {
+    .edition b, .edition span, .index-label span {
+      display: none;
+    }
+    .hero-links a {
+      justify-content: center;
+      width: 100%;
     }
   }
 </style>

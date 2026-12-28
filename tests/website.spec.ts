@@ -36,6 +36,31 @@ test('/ is accessible and fits the viewport', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true })
 })
 
+test('home keeps the terrain clear of the copy as the layout reflows', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+
+  await inSequence(['100%', '200%'], async fontSize => {
+    await page.evaluate(size => {
+      document.documentElement.style.fontSize = size
+    }, fontSize)
+
+    await inSequence([320, 390, 768, 900, 1025, 1440], async width => {
+      await page.setViewportSize({ width, height: 900 })
+
+      const copy = await page.locator('.hero-copy').boundingBox()
+      const terrain = await page.locator('.landscape').boundingBox()
+
+      assert.ok(copy && terrain)
+
+      const size = `${width}px at ${fontSize}`
+
+      expect(copy.x + copy.width <= terrain.x || copy.y + copy.height <= terrain.y, size).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), size).toBe(true)
+    })
+  })
+})
+
 for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/ecosystem/', '/workflow/', '/changelog/']) {
   test(`${route} is accessible and fits the viewport`, async ({ page }) => {
     await expectAccessibleRoute(page, route)

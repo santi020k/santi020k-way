@@ -1,12 +1,4 @@
-@import '@santi020k/theme/site.css' layer(theme);
-
-@font-face {
-  font-family: Montserrat;
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('/fonts/montserrat-variable.woff2') format('woff2');
-}
+@import '@santi020k/theme/site.css';
 .wordmark {
   font-family: var(--santi020k-font-sans);
 }
@@ -21,16 +13,8 @@
   font-weight: 600;
 }
 :root[data-lumen-preset] {
-  --theme-bg: hsl(var(--canvas));
-  --site-ink: hsl(var(--ink));
-  --site-ink-soft: hsl(var(--ink-soft));
-  --site-surface: hsl(var(--surface));
-  --site-surface-muted: hsl(var(--surface-muted));
-  --site-line: hsl(var(--ink) / 0.2);
-  --site-accent: hsl(var(--brand-solid));
-  --site-brand: hsl(var(--brand-solid));
-  --site-brand-mark-ink: hsl(var(--on-brand));
-  --signal: #ff5a19;
+  --on-brand: 0 0% 100%;
+  --signal: var(--site-brand);
   --site-section-space: clamp(3rem, 6vw, 6rem);
   font-family: var(--ui-font);
   background: var(--theme-bg);
@@ -101,6 +85,7 @@ p {
 h1,
 h2,
 h3 {
+  color: var(--site-heading);
   font-weight: 570;
 }
 h1 {
