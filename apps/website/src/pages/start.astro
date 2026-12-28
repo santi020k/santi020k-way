@@ -5,6 +5,19 @@ import { readCatalog } from '@santi020k/way/catalog'
 import Base from '../layouts/Base.astro'
 
 const { version } = readCatalog()
+const releases = 'https://github.com/santi020k/santi020k-way/releases'
+const install = (host: 'codex' | 'claude') => {
+  const folder = `way-${host}-${version}`
+  const archive = `santi020k-way-${host}-${version}.tgz`
+  const command = host === 'codex' ? 'add' : 'install'
+
+  return [
+    `mkdir ${folder} &&`,
+    `tar -xzf ${archive} -C ${folder} &&`,
+    `${host} plugin marketplace add "./${folder}" &&`,
+    `${host} plugin ${command} santi020k-way@santi020k-way`
+  ].join('\n')
+}
 ---
 
 <Base
@@ -16,7 +29,7 @@ const { version } = readCatalog()
     <h1>Get started</h1>
     <p class="lead">
       Install Way with one command, choose a single skill or add a native
-      plugin. You can read every standard without installing anything.
+      plugin. The Quality preset and shared checkout are optional.
     </p>
   </header>
   <div class="guide-steps">
@@ -107,17 +120,71 @@ const { version } = readCatalog()
         Version 0.3 retires the old setup CLI and MCP server. Back up your
         customized instructions privately. Remove the Way MCP entry and only the
         block created by <code>way setup</code>. Keep unrelated settings, then
-        follow one of the options below.
+        choose the installation method that suits your project.
       </p>
     </details>
+    <section id="plugins">
+      <span class="row-number">04 / Plugin archives</span>
+      <h2>Install from a downloaded archive</h2>
+      <p>
+        Choose your agent’s archive from <a href={releases}>GitHub Releases</a>.
+        For v{version}, download <code>santi020k-way-codex-{version}.tgz</code>
+        or <code>santi020k-way-claude-{version}.tgz</code>. Run the matching
+        commands in the download folder with your agent’s CLI installed. Keep
+        the extracted folder in place as your local marketplace.
+      </p>
+      <CodeTabs
+        ariaLabel="Archive installation commands"
+        items={[
+          {
+            value: 'codex',
+            label: 'Codex',
+            language: 'bash',
+            code: install('codex')
+          },
+          {
+            value: 'claude',
+            label: 'Claude Code',
+            language: 'bash',
+            code: install('claude')
+          }
+        ]}
+      />
+      <p>
+        Start a new session in your project and ask “Use way-review to review my
+        changes.” The plugin includes the standards and skills. You can skip the
+        source setup below unless you want shared instructions or
+        <code>git task</code>.
+      </p>
+    </section>
+    <section id="quality">
+      <span class="row-number">05 / Optional Quality preset</span>
+      <h2>Use @santi020k/way in Quality.</h2>
+      <p>
+        Quality 5.1 bundles the preset for offline use. For a new project, quote
+        the name in <code>quality.yml</code> and run{' '}
+        <code>quality config show</code>
+        to inspect the result.
+      </p>
+      <Code
+        variant="block"
+        copy
+        code={'version: 1\nextends: "@santi020k/way"'}
+        language="yaml"
+      />
+      <p>
+        For an existing project, preview changes with
+        <code>quality config simplify --extends @santi020k/way@1</code>. The
+        original <code>santi020k@1</code> name still works.
+      </p>
+    </section>
     <section>
       <span class="row-number">Optional / Zed, Antigravity and git task</span>
       <h2>Build from a persistent checkout.</h2>
       <p>
-        Build version {readCatalog().version} from the Way repository, or
-        download the plugin archives from GitHub Releases. To build locally,
-        install the locked dependencies and build both plugin distributions and
-        this website. Node 22.22.3 or newer and pnpm 10.34.3 are required.
+        To build locally, install the locked dependencies and build both plugin
+        distributions and this website. Node 22.22.3 or newer and pnpm 10.34.3
+        are required.
       </p>
       <Code
         variant="block"
