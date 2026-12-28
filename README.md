@@ -83,7 +83,8 @@ claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.3.0 && clau
 
 ## Use the Quality preset
 
-Quality 5.1 includes the Way policy. Add `extends: "@santi020k/way"` to a new
+This guidance is for consuming projects. Quality 5.1 includes the Way policy. This repository
+stays on Quality 5.0.0 and does not extend the preset. Add `extends: "@santi020k/way"` to a new
 `quality.yml` with `version: 1`. The agent installer is optional and cannot override
 the bundled policy. To use a team's installed package instead, select
 `extends: "@team/quality-preset"`. The `npm:` prefix is optional for scoped packages.
@@ -107,12 +108,12 @@ port when running concurrent worktrees. An existing server is never reused.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
 The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v5.0.0)
-5.0.0 and sets up hooks. Run `pnpm hooks:install` to reinstall them and `pnpm exec quality hooks status`
+5.0.0 for this repository's own hooks and CI, independent of the 5.1 consumer preset. Run `pnpm hooks:install` to reinstall them and `pnpm exec quality hooks status`
 to inspect them. Pre-commit checks policy, lint, types and formatting without rewriting staged files.
 Commit-msg validates Commitprompt conventions and pre-push runs `pnpm verify`. CI and source archives
 skip automatic setup. Resolve any conflicts with existing hook managers before installing.
 
-On pull requests, [Check](docs/implementation.md#incremental-checks) can reuse a recent browser pass
+On pull requests, [Check](docs/implementation.md#incremental-checks) can reuse recent code and browser results
 when its inputs are unchanged. Release publication and automatic website deployment from `main`
 always require full validation. Production deployment uses the protected `production`
 environment and Infisical OIDC; see the [release plan](docs/release-v0.3.0.md) for setup and recovery.

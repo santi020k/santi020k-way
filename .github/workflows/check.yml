@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       jobs: ${{ steps.plan.outputs.jobs }}
+      steps: ${{ steps.plan.outputs.steps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -25,6 +26,7 @@ jobs:
       - id: plan
         uses: santi020k/quality/actions/incremental-ci@cf8143f33e8117b7e55841585482730824817a73 # v5.0.0
   repository:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,7 +36,12 @@ jobs:
       - uses: santi020k/quality/actions/setup-pnpm@cf8143f33e8117b7e55841585482730824817a73 # v5.0.0
         with:
           node-version: 22.x
-      - run: pnpm ci:repository
+      - run: pnpm check:fast
+      - name: Check code
+        if: toJSON(fromJSON(needs.plan.outputs.steps).repository.code) != 'false'
+        run: pnpm ci:code
+      - name: Verify and package
+        run: pnpm check:build && pnpm package:release
   browser:
     needs: [plan, repository]
     if: fromJSON(needs.plan.outputs.jobs).browser
