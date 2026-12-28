@@ -152,8 +152,8 @@ the two plugin archives to a GitHub Release; nothing is published to npm.
 
 ## Incremental checks
 
-Keep `check` as the required status. The first PR run builds the website in an isolated browser job.
-The parallel `repository` job always runs `pnpm check` and packages both plugins. The final gate
+Keep `check` as the required status. The `repository` job always runs `pnpm check` and packages both plugins.
+Only after it succeeds can the selected browser job install Chromium and test the website. The final gate
 checks the plan and both results, including unexpected skips. Deploy, release and manual runs
 select both jobs. PR title validation runs independently.
 
