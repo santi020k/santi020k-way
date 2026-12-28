@@ -19,17 +19,35 @@ const pathExists = async filePath => {
 }
 
 const entries = await readdir(projectsDirectory, { withFileTypes: true })
-const repositories = []
+const candidates = entries
+  .filter(entry => entry.isDirectory())
+  .map(entry => join(projectsDirectory, entry.name))
 
-for (const entry of entries) {
-  if (!entry.isDirectory()) continue
+const gitChecks = await Promise.all(
+  candidates.map(repository => pathExists(join(repository, '.git')))
+)
 
-  const repository = join(projectsDirectory, entry.name)
-
-  if (await pathExists(join(repository, '.git'))) repositories.push(repository)
-}
+const repositories = candidates.filter((_, index) => gitChecks[index])
 
 repositories.sort((left, right) => basename(left).localeCompare(basename(right)))
+
+const hasPolicyMarker = async repository => {
+  const agentsPath = join(repository, 'AGENTS.md')
+
+  return (await pathExists(agentsPath)) &&
+    (await readFile(agentsPath, 'utf8')).includes(policyMarker)
+}
+
+const audits = await Promise.all(
+  repositories.map(async repository => {
+    const [hasPolicy, eslintFindings] = await Promise.all([
+      hasPolicyMarker(repository),
+      auditRepository(repository)
+    ])
+
+    return { repository, hasPolicy, eslintFindings }
+  })
+)
 
 let issueCount = 0
 
@@ -37,15 +55,7 @@ console.log('| Repository | AGENTS.md | ESLint commands |')
 
 console.log('| --- | --- | --- |')
 
-for (const repository of repositories) {
-  const agentsPath = join(repository, 'AGENTS.md')
-
-  const hasPolicy =
-    (await pathExists(agentsPath)) &&
-    (await readFile(agentsPath, 'utf8')).includes(policyMarker)
-
-  const eslintFindings = await auditRepository(repository)
-
+for (const { repository, hasPolicy, eslintFindings } of audits) {
   issueCount += Number(!hasPolicy) + eslintFindings.length
 
   console.log(

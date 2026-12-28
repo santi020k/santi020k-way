@@ -1,0 +1,34 @@
+---
+import { DotReadingProgress } from '@santi020k/lumen-astro'
+
+import { Content } from '../../../../packages/way/CHANGELOG.md'
+import Base from '../layouts/Base.astro'
+---
+
+<Base
+  title="Changelog"
+  description="Release history and upgrade instructions for Way."
+>
+  <DotReadingProgress target="history" />
+  <header class="page-intro">
+    <p class="eyebrow">Version history</p>
+    <h1>Changelog</h1>
+    <p class="lead">
+      Moving from 0.2? Review the migration notes before linking the new skills.
+    </p>
+    <a href="/start/#migration" class="text-action">
+      Upgrade from 0.2 →
+    </a>
+  </header>
+  <article id="history" class="prose"><Content /></article>
+</Base>
+<style>
+  article {
+    padding-bottom: 5rem;
+  }
+  article :global(h2) {
+    border-top: 1px solid var(--site-line);
+    padding-top: 2rem;
+    font-size: 2.25rem;
+  }
+</style>

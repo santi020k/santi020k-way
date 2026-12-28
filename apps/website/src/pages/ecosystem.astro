@@ -1,0 +1,61 @@
+---
+import { DotConstellation, Icon } from '@santi020k/lumen-astro'
+
+import Base from '../layouts/Base.astro'
+import { tools } from '../lib/handbook'
+---
+
+<Base
+  title="Ecosystem"
+  description="Choose the tools behind Santiago’s projects, from design tokens to Git hooks."
+>
+  <header class="page-intro">
+    <div>
+      <p class="eyebrow">Package guide / {tools.length} tools</p>
+      <h1>Ecosystem</h1>
+      <p class="lead">
+        Theme supplies the design tokens, Lumen builds the controls, and Quality
+        runs the checks. Select a tool to see when it fits and how to use it.
+      </p>
+    </div>
+    <DotConstellation aria-label="Explore related tools" role="navigation">
+      {tools.map(tool => (
+        <a data-dot-group={tool.group} href={tool.href}>
+          {tool.title}
+        </a>
+      ))}
+    </DotConstellation>
+  </header>
+  <div class="catalog-grid catalog-section">
+    {tools.map(tool => (
+      <a class="catalog-entry" href={tool.href}>
+        <span class="tiny-label">{tool.group}</span>
+        <h2>
+          {tool.title}
+          <Icon name="arrow-up-right" />
+        </h2>
+        <p>{tool.description}</p>
+      </a>
+    ))}
+  </div>
+</Base>
+<style>
+  .page-intro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 2rem;
+  }
+  .page-intro :global(.ui-dot-constellation) {
+    height: 19rem;
+    border: 1px solid var(--site-line);
+    border-radius: 1rem;
+    background: var(--site-surface);
+    padding: 1rem;
+  }
+  @media (max-width: 800px) {
+    .page-intro {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

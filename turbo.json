@@ -1,13 +1,14 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "agentGuidance": false,
   "globalDependencies": [
     "standards/**",
     "docs/**",
     "skills/**",
+    "agents/**",
     "templates/**",
     "scripts/build-*.mjs",
-    "scripts/lib/website-sources.mjs",
-    "scripts/finalize-cli.mjs"
+    "scripts/lib/website-sources.mjs"
   ],
   "tasks": {
     "build": {
@@ -16,7 +17,11 @@
         "dist/**",
         "src/generated/**",
         "public/downloads/**",
-        "public/sources/**"
+        "public/sources/**",
+        "public/og/**",
+        "public/icons/**",
+        ".og-routes.json",
+        ".og-cache.json"
       ]
     },
     "typecheck": {

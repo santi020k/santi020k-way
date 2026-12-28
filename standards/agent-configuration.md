@@ -1,35 +1,29 @@
 # Agent configuration
 
-Maintain shared working agreements once and generate small host-specific entry points. Keep detailed standards available locally and through the read-only catalog.
+Maintain shared working agreements once and connect every agent to the same file. Keep detailed standards in the catalog and in the skills that use them.
 
-## Codex
+## One file for every tool
 
-The global entry point is `AGENTS.md` inside the chosen Codex home. The default is `~/.codex`; the installer respects `CODEX_HOME` unless `--home` is provided. Project and nested instructions retain their precedence. The default combined instruction budget is 32 KiB, so full manuals belong in referenced files.
+`instructions/AGENTS.md` holds the rules that apply in every project. `pnpm run link` connects it with symbolic links:
 
-## Claude Code
+| Tool        | Instructions                 | Skills                    |
+| ----------- | ---------------------------- | ------------------------- |
+| Claude Code | `~/.claude/CLAUDE.md`        | `~/.claude/skills`        |
+| Codex       | `~/.codex/AGENTS.md`         | `~/.agents/skills`        |
+| Zed         | `~/.config/zed/AGENTS.md`    | `~/.agents/skills`        |
+| Antigravity | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills` |
 
-The global entry point is `CLAUDE.md` inside the chosen Claude configuration directory. The default is `~/.claude`; the installer respects `CLAUDE_CONFIG_DIR` unless `--home` is provided. Host-specific plugin metadata is generated from the same sources as Codex.
+The files stay in the Way checkout, so an edit reaches every tool and Git keeps its history. The script skips anything it did not create. `pnpm run link --remove` takes away only its own links.
 
-## Safe installation
+Project and nested instructions still apply. Keep the shared file short, because every session loads it: Codex reads at most 32 KiB of combined instructions by default.
 
-`way setup codex` or `way setup claude` previews a managed instruction block and prints an approval hash without writing. Repeat with `--apply <hash>` to apply that exact preview. Existing content outside the block is preserved. Edited managed blocks, malformed markers, symlink targets, and changed previews are rejected. Each applied change gets a private backup and receipt. `way rollback <agent> --backup <id>` previews restoration; its own approval hash is required to apply.
+## Project instructions
 
-Versioned reference files live beneath the selected agent home. Installation changes neither runtime configuration nor project instructions. A first install preserves existing global rules; review duplicated or conflicting personal guidance before manually retiring it. The original full global reference is retained in the repository for comparison, not silently substituted for local rules.
-
-## Discover recovery backups
-
-`way backups codex` or `way backups claude` lists saved receipt IDs, creation times, and current
-rollback availability without exposing previous instruction content. Use `--home` to select an
-absolute physical directory. Listing is read-only and does not create a missing home or change
-runtime settings. Receipts are newest first and filtered to the selected agent.
-
-Availability is a snapshot, not approval to restore. Preview `way rollback <agent> --backup <id>`
-to review a fresh approval hash; later personal edits can still block restoration. Invalid or
-symlinked receipt files must be reviewed before listing can continue. Keep their contents private.
+Give each project one `AGENTS.md`. Claude Code reads it when no `CLAUDE.md` is in that folder or above it. If a project needs a `CLAUDE.md`, start it with `@AGENTS.md`, or Claude Code stops reading the shared project rules.
 
 ## Runtime configuration
 
-Optional examples cover documented configuration keys. Actual model preferences, permissions, trusted directories, local integrations, credentials, session history, and machine paths stay local. Never export the entire agent home or upload it into an MCP catalog. Installing a plugin does not authorize changes to the agent's permission policy.
+Model preferences, permissions, trusted directories, integrations, credentials, session history, and machine paths stay local. Never export the entire agent home. Installing a plugin does not authorize changes to the agent's permission policy.
 
 References:
 

@@ -1,8 +1,12 @@
 export const navigation = [
-  { href: '/', label: 'Overview', description: 'A shared way to build.' },
-  { href: '/standards/', label: 'Standards', description: 'Design, code, and working agreements.' },
-  { href: '/architecture/', label: 'Architecture', description: 'The decisions behind the system.' },
-  { href: '/start/', label: 'Get started', description: 'Bring Way to Codex and Claude Code.' }
+  { href: '/', label: 'Overview', description: 'The engineering handbook.' },
+  { href: '/start/', label: 'Get started', description: 'Connect your tools and install the plugins.' },
+  { href: '/standards/', label: 'Standards', description: 'Design, code and working agreements.' },
+  { href: '/skills/', label: 'Skills', description: 'Workflows for coding assistants.' },
+  { href: '/workflow/', label: 'Git workflow', description: 'Follow a task from branch to release.' },
+  { href: '/ecosystem/', label: 'Ecosystem', description: 'Libraries and tools by purpose.' },
+  { href: '/architecture/', label: 'Architecture', description: 'How the catalog, plugins and website fit together.' },
+  { href: '/changelog/', label: 'Changelog', description: 'Release notes and migration steps.' }
 ]
 
-export const isCurrentRoute = (path: string, href: string): boolean => href === '/' ? path === href : path === href || path.startsWith(href)
+export const isCurrentRoute = (path: string, href: string): boolean => href === '/' ? path === href : path.startsWith(href)

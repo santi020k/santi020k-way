@@ -8,18 +8,17 @@ Codex global guidance. Each record declares its scope, owning source, review dat
 retains the full source policy. Edit the closest canonical source, then rebuild. A reference's
 review date describes the guidance, not the current version of a referenced library.
 
-`packages/way` validates the generated catalog, exposes typed queries, runs the read-only stdio
-MCP server, and manages local instructions. `scripts/build-catalog.mjs` creates its JSON artifact
+`packages/way` validates and exposes the generated catalog. It is a private workspace package for the
+plugin build and the website. `scripts/build-catalog.mjs` creates its JSON artifact
 and an internal generated module so both Node and Astro bundle the same source safely.
 `packages/way/src/catalog-schema.ts` owns shared build/runtime validation: safe IDs and relative
 Markdown sources, unique identities, a required core entry, ISO review dates, and verified
 SHA-256 hashes. Hashes use the schema-normalized entry order so build and runtime agree.
 
-`skills/way-build`, `skills/way-review`, and `skills/way-release` hold task workflows. The plugin
-builder materializes their linked references from the catalog; generated copies are never edited
-by hand. `packages/plugin/dist/{codex,claude}` contains complete local marketplaces with portable
-manifests, host adapters, skills, and bundled MCP runtimes. The Claude adapter expands
-`CLAUDE_PLUGIN_ROOT`; Codex resolves its working directory from the installed plugin.
+`skills/way-build`, `skills/way-review`, `skills/way-release`, and the task and platform skills under `skills/` hold
+workflows. The plugin builder copies each folder and adds the linked references from the catalog to
+the skills that cite them; generated copies are never edited by hand. `packages/plugin/dist/{codex,claude}` contains complete local marketplaces with portable
+manifests, host adapters, and skills.
 
 `apps/website` renders the same catalog with Astro, Lumen, and Theme. It includes search, source
 provenance, architecture decisions, installation examples, light/dark themes and canonical
@@ -28,7 +27,7 @@ needed to run it. Catalog links resolve from each document’s owning source to 
 so the same Markdown remains navigable in the repository. Documentation templates are served
 as downloads rather than broken repository-relative links.
 The architecture page traces authoring, catalog validation, and delivery in reading order, then
-explains read-only retrieval versus explicit CLI setup and links to the accepted decisions. Its
+explains reading versus linking and links to the accepted decisions. Its
 flow stacks on small screens and uses ordinary links without additional client JavaScript.
 Source and download directories are regenerated from scratch so retired catalog entries and
 templates are removed on incremental builds; other public assets remain intact.
@@ -40,52 +39,72 @@ The site adds background scroll locking and closes the mobile dialog when crossi
 desktop layout. Footer groups expose the main routes, design and library guides, and the owned
 Lumen and Theme sites. Keep 44px link targets, visible current-route cues, and reduced motion.
 
+## Website checks and social previews
+
+Run `pnpm check:spelling` for Tilde. Review unfamiliar words in context before adding them to
+`tilde.toml`. Scope code identifiers to the files that need them.
+
+The website runs `santi-og generate` before development and production builds. Each standard and
+skill gets a 1200 × 630 preview. Other pages share the handbook image. Configure cards and icons in
+`apps/website/og.config.mjs`. Turbo caches the generated assets and private route manifest together.
+Site resolves the image for each route and OG renders the head and structured data.
+
+The sitemap and `llms.txt` use the same pages as search, excluding fragment links. Robots points
+to the sitemap index, which lists the existing `/sitemap.xml`. Run `pnpm check:website` for preview
+drift and Astro Doctor, then `pnpm check:artifacts` for Site's built route audit. Both run in
+`pnpm check`. The browser tests use Site's route contract with axe.
+
+Astro loads the Markdown files named by the catalog as a content collection. Its Markdown
+processor removes the Markdown title because the layout provides it, and resolves local guide links.
+The changelog uses the same processor.
+
+`@santi020k/site` 1.1.0 splits Lumen phone metadata into a separate file through `santiSite()` from
+`@santi020k/site/astro`. Way keeps its static output and shared stylesheet. Wrangler serves
+static assets without a Worker entry point. Evaluate Edge if the site adds request handling or bindings.
+
 ## Global configuration ownership
 
-`way setup` previews a small managed instruction section and hashed local references. `--apply`
-requires the matching preview hash. Changed instructions receive a private backup receipt;
-rollback is conditional on the current file still matching the installed version. An edited
-managed section is rejected, while personal text outside the section survives updates. Existing
-references must be regular files of the expected byte size before content comparison, including
-during a no-op update. Pipes and other special files are rejected without blocking the installer. Symlink paths are
-refused and writes are serialized by a local lock. If a process is killed, inspect the directory
-and remove its stale `.way-setup.lock` only after confirming no installer remains running.
-Instruction replacement preserves the original file permissions even under a restrictive process
-umask; backup receipts and new references remain private.
+`instructions/AGENTS.md` holds the short rules that every agent loads in every project. `pnpm run link`
+connects it to Claude Code, Codex, Zed and Antigravity with symbolic links, together with the task and platform skills, and adds the global `git task` alias. The linked files stay in this
+checkout, so there is no second copy to update, and Git keeps their history.
 
-`way backups <agent>` discovers receipt IDs and creation times without returning saved instruction
-text. It validates receipts, rejects symlinks and unsupported file sizes, filters by agent, and
-reports whether the current target still matches each recorded installation. Listing never writes
-or takes an installer lock. Its availability flag is a snapshot; rollback still requires a fresh
-preview and rechecks the target under the existing write lock.
+The script skips a file, link or alias it did not create, and reports it. `pnpm run link --remove` takes
+away only its own links. It never writes models, permissions, trusted directories, integrations or
+credentials. The explicit `--guards` option only adds the workspace command hook. Repository checks use temporary home folders, never the real ones. Run it again after
+moving the checkout.
 
-First installation preserves existing guidance, including its size. Santiago's captured global
-file exceeds the default Codex 32 KiB combined instruction budget. Review and manually retire
-superseded personal text after making a backup; the installer never silently removes it.
-Runtime settings are deliberately separate. `config/` contains optional MCP-only examples;
-merge the relevant section manually, or install the plugin that supplies it. Use only one MCP
-registration per host. No real agent home is modified by repository validation.
-Both existing and proposed instruction files must fit the supported 1 MiB limit. Setup rejects an
-oversized proposal during preview, before creating references or backups, so installed files remain
-readable by updates and rollback. Invalid UTF-8 is rejected before instruction writes; UTF-8 BOMs,
-non-ASCII text and existing line endings round-trip unchanged. Rollback accepts only regular,
-bounded receipt files with valid hashes, timestamps, ordinary permission bits and restored content
-within the instruction size limit. These checks validate receipt structure, not authenticity;
-backup receipts must remain private and trusted. Rollback and backup discovery share receipt
-validation and report malformed receipts without forwarding parser diagnostics that may contain
-private instruction text. Backup discovery hashes the current instructions once per listing.
+Keep the shared rules short: every session pays for them. Codex reads at most 32 KiB of combined
+instructions by default.
+
+## Tasks and the release branch
+
+`skills/merge-into-release/scripts/git-task.mjs` is the `git task` command. It has no dependencies, so it
+works in every repository. A task gets its own branch and worktree from the open release branch. Finishing
+merges the release branch into the task, runs the check on that result, then moves the release branch
+forward to exactly the checked commit. Changes to one repository take turns through a lock file.
+
+Clean-up removes a branch or folder only with proof that nothing is lost: its commits are in a release
+branch or `main`, it has no uncommitted files, and nothing is using it. Files that Git ignores and that
+exist only in the task's folder move to `.worktrees/<repository>/.kept/` first; well-known build folders
+are skipped. Removed branches are listed with their last commit in `.git/task-removed.log`.
 
 ## Tooling decisions
 
-The workspace requires Node >=22.22.3 and pnpm 10.34.3. ESLint Config Basic and Astro presets remain
-pinned at 3.0.0. Core, TypeScript, and
-Astro lint contracts are selected explicitly, avoiding automatic activation of the deprecated
-integrations package. TypeScript 6 is the newest stable version accepted by Astro's checker.
-ESLint owns JS/TS/Astro formatting; Prettier checks documents, JSON, YAML and CSS independently.
+The workspace requires Node >=22.23.4 and pnpm 10.34.3. Pawl replaces ESLint Config Basic.
+`pawl.config.ts` extends `@santi020k/pawl-policy`, keeps ESLint as the linter, and
+`eslint.config.mjs` loads the flat config Pawl compiles. The policy's packs bring the TypeScript and
+Astro rules. The catalog builds with TypeScript 7. Astro uses the TypeScript 6 compiler API. ESLint no longer
+formats code. Prettier checks documents, JSON, YAML and CSS. The policy's style matches Prettier's
+current output.
 
-Lumen owns interactive primitives and their runtime; Theme owns brand tokens and typography.
-Montserrat is vendored from the Theme repository with its OFL license because the installed
-Theme package does not yet include the font assets. The optional Lumen phone-input chunks are
+Lumen Astro 7.1 supplies interactive primitives, the Dots texture and Geist typography.
+The unlayered Theme stylesheet supplies light and dark colors for both Lumen and the site,
+plus Inter for the wordmark. The skill list reads repository SKILL.md metadata at build time.
+The changelog renders packages/way/CHANGELOG.md. The search dialog loads the generated
+/search.json only on demand. The Git example never executes commands.
+Changesets versions the private catalog with privatePackages.version enabled. Tagging
+stays with the GitHub release workflow.
+The optional Lumen phone-input chunks are
 generated but never requested by these pages. Quality
 and Commitprompt remain the existing hook boundary. Astro Doctor's latest release raises the
 minimum Node version, so it is not added. Auth, Dep Beacon and OG are cataloged for appropriate
@@ -98,8 +117,7 @@ behavioral tests, builds, artifact checks, and non-code formatting. Astro warnin
 type-check gate. `pnpm verify` adds browser tests and versioned release archives; it is the shared
 pre-push and GitHub Actions completion gate. `pnpm test:browser` covers representative routes,
 WCAG checks, responsive overflow, search, theme persistence, keyboard tabs, mobile navigation,
-focus return, no-JavaScript navigation, and footer links. Generated plugin
-MCP servers are exercised from isolated directories without repository dependencies.
+focus return, no-JavaScript navigation, and footer links.
 Browser tests start a fresh worktree-local preview on port 4329 (`WAY_TEST_PORT` overrides it);
 the `--ignore-lock` option prevents Astro from auto-backgrounding in agent environments so
 Playwright owns server cleanup. Tests refuse occupied ports and verify the rendered package version to catch stale previews.
@@ -113,7 +131,7 @@ Generated copies cannot introduce duplicate findings or replace source metadata 
 Release-workflow audits parse YAML and inspect each Changesets action's own `with` mapping.
 Every action needs a nonempty `version` or `version-script` command; unrelated action inputs,
 Node runtime settings and commented commands cannot hide a missing command. The development-only
-`yaml` parser handles block and flow mappings without adding runtime dependencies to the CLI.
+`yaml` parser handles block and flow mappings.
 
 ## Hook and delivery ownership
 
@@ -129,6 +147,31 @@ when extracted inside another repository, and explicit setup refuses a non-root 
 invoking Quality, so an enclosing repository's hooks cannot be claimed accidentally.
 Installer tests use temporary physical directories and fake tools, never live agent homes.
 
+### Shared Quality policy
+
+Quality owns the [bundled Way preset](https://github.com/santi020k/quality/blob/main/crates/quality-cli/templates/santi020k-v1.yml).
+The copy in `packages/way/quality/santi020k.yml` records the original v1 policy.
+Update the built-in policy in Quality. A Way website deployment or npm release cannot change it.
+Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
+
+Teams can ship a separate package with a root `quality.yml` included in its npm files.
+Install it in the consuming repository and use `extends: "@team/quality-preset"`.
+The explicit form `extends: "npm:@team/quality-preset"` also works.
+For unscoped packages use `npm:team-preset` because `team-preset` selects
+`quality-presets/team-preset.yml` in the repository.
+Quality reads `node_modules/@team/quality-preset/quality.yml` without running a package entry point.
+Install locked dependencies before checks in CI. Review hooks and commands as executable code.
+Use one base, keep deployment settings in the repository, and omit `extends` from the package.
+
+Run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
+repository. Review the preview against the original file, including comments, then compare
+`quality config show` before and after adoption. For a new project, start with
+`version: 1` and `extends: "@santi020k/way"`. Quote the name in YAML. The original `santi020k@1` alias still works. Add `profile: recommended` separately to enable
+automatic checks. Keep project-specific build order, deployment targets and release gates
+in the repository.
+
+### Continuous integration
+
 The reusable Check workflow is the single CI validation definition, following GitHub's
 [reusable workflow contract](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 Pull requests call it directly; main pushes enter Deploy website, which requires it before the
@@ -136,4 +179,50 @@ production job. Release publication calls it too. This avoids duplicate main-pus
 keeping deployment credentials out of validation jobs. Deployment and release rebuild their own
 checkout after validation; no untrusted PR artifacts are promoted into production. Production
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
-remain an explicit workflow dispatch because package publication has a separate approval boundary.
+remain an explicit workflow dispatch because publication has a separate approval boundary. They attach
+both plugin archives and the standalone installer to a GitHub Release. The release workflow
+also publishes a versioned marketplace tag from the combined plugin tree. Its temporary Git
+index excludes the checkout. A retry verifies the tree and never replaces an existing tag.
+
+The private catalog supplies the version and package name. Only the generated installer
+tarball is intended for npm. It contains the standalone executable, templates, license,
+README and portable skills. It has no runtime dependencies or installation scripts.
+Run `pnpm package:release` after building to exercise the extracted tarball in a temporary
+project, check the marketplace tree and generate directory ZIPs. The Release dispatch
+requires approval for both GitHub and npm. A separate job with read-only repository access
+uses OIDC to publish the verified GitHub installer with provenance after marketplace publication.
+See the [first-release setup](release-v0.3.0.md#set-up-npm-before-the-first-release).
+
+## Incremental checks
+
+Keep `check` as the required status. The `repository` job always runs `pnpm check` and packages both plugins.
+Only after it succeeds can the selected browser job install Chromium and test the website. The final gate
+checks the plan and both results, including unexpected skips. Deploy, release and manual runs
+select both jobs. PR title validation runs independently.
+
+The pinned Quality action reads `.github/incremental-ci.json` and `quality-validation.json`.
+The latter lists shared website inputs, including catalog sources, and files read only by
+the repository checks. Keep these lists current when adding build inputs. Unclassified paths
+trigger both jobs. A README follow-up can reuse a successful browser job from an ancestor
+within four hours on the same PR, head repository, branch, workflow and base SHA. Failed or
+cancelled browser jobs retry. Missing API evidence or an incomplete comparison runs both jobs.
+Check the planner summary on the next PR. Compare a README edit with a catalog edit and confirm
+the gate stays green only with all selected results. Apply `ci:full` before pushing to force both.
+
+Run `pnpm exec quality ci parity` to compare local versions. For current hosted evidence use
+`pnpm exec quality release doctor --pr NUMBER` or `pnpm exec quality ci diagnose --pr NUMBER`.
+The gate covers the optional browser job. A local parity pass alone cannot establish readiness.
+
+On a clean, trusted checkout with Chromium installed, collect fresh command-level samples outside
+the repository. Run serially because both commands build into the same directories.
+
+```sh
+out=$(mktemp -d)
+result=0
+TURBO_FORCE=true pnpm exec quality release validate --full --repeat 2 --jobs 1 \
+  --environment "$(node -p 'process.platform+"-"+process.arch+"-"+process.version')" \
+  --history "$out/history.json" --format json > "$out/validation.json" || result=$?
+pnpm exec quality ci flaky --history "$out/history.json" --format json > "$out/flaky.json" || result=1
+echo "$out"
+exit "$result"
+```

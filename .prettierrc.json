@@ -9,5 +9,10 @@
         "parser": "astro"
       }
     }
-  ]
+  ],
+  "printWidth": 80,
+  "useTabs": false,
+  "tabWidth": 2,
+  "trailingComma": "none",
+  "arrowParens": "avoid"
 }

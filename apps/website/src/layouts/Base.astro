@@ -1,46 +1,85 @@
 ---
-import '@santi020k/lumen-astro/styles.css'
-import '@santi020k/theme/site.css'
-import '@santi020k/theme/typography.css'
+import '@santi020k/lumen-astro/styles/foundation.css'
+import '@santi020k/lumen-astro/styles/themes/dots.css'
 import '../styles/site.css'
 import '../styles/navigation.css'
 
+import inter from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
 import UIPrimitives from '@santi020k/lumen-astro/runtime'
+import geist from '@santi020k/lumen-core/fonts/geist-latin.woff2?url'
+import MetadataHead from '@santi020k/og/astro/head'
+import { resolveManifestOgImage } from '@santi020k/site/astro'
 
+import manifest from '../../.og-routes.json'
+import Search from '../components/Search.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 import SiteHeader from '../components/SiteHeader.astro'
 
 interface Props {
+  noindex?: boolean
   title: string
   description: string
 }
 
-const { title, description } = Astro.props
-const canonical = new URL(Astro.url.pathname, Astro.site)
+const { title, description, noindex = false } = Astro.props
+const siteUrl = Astro.site ?? Astro.url.origin
+const { pathname } = Astro.url
+const siteName = 'The santi020k Way'
+const section = pathname.split('/')[1]
+const article = /^\/(skills|standards)\/[^/]+\/$/u.test(pathname)
+const image = resolveManifestOgImage(manifest, pathname, siteUrl) ?? new URL('/og/handbook.png', siteUrl).href
+const breadcrumbs = section ? [
+  { name: siteName, href: '/' },
+  ...(article ? [{ name: section === 'skills' ? 'Skills' : 'Standards', href: `/${section}/` }] : []),
+  { name: title, href: pathname }
+] : []
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-lumen-preset="dots" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} · The santi020k Way</title>
-    <meta name="description" content={description} />
-    <meta name="author" content="Santiago Molina" />
-    <meta name="theme-color" content="#110c1d" />
-    <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={`${title} · The santi020k Way`} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <script is:inline src="/theme.js"></script>
+    <link rel="preload" href={geist} as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin="anonymous" />
+    <MetadataHead
+      noindexPolicy="minimal"
+      site={{
+        siteUrl, siteName, titleTemplate: `%s · ${siteName}`, locale: 'en_US',
+        icons: { publicPath: '/icons' }, manifest: true,
+        themeColor: { light: '#fafafa', dark: '#141414' },
+        jsonLd: { publisher: { type: 'Person', name: 'Santiago Molina', url: 'https://santi020k.com/' } }
+      }}
+      page={{
+        title, description, pathname, authors: ['Santiago Molina'],
+        type: article ? 'article' : 'website',
+        image: {
+          url: image, type: 'image/png', width: 1200, height: 630,
+          alt: article ? `${siteName} — ${title}` : `${siteName} — How we build. Engineering standards, agent skills and Git workflows.`
+        },
+        robots: { index: !noindex },
+        jsonLd: { articleType: 'TechArticle', breadcrumbs }
+      }}
+    />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('way-theme')
+        let system = 'dark'
+
+        if (matchMedia('(prefers-color-scheme: light)').matches) system = 'light'
+
+        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : system
+      } catch {
+        // The default appearance remains available when storage is unavailable.
+      }
+    </script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">
       Skip to content
     </a>
     <SiteHeader />
+    <Search />
     <main id="main" class="shell" tabindex="-1">
       <slot />
     </main>

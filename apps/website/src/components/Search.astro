@@ -1,0 +1,68 @@
+---
+import { Icon, SearchDialog } from '@santi020k/lumen-astro'
+---
+
+<SearchDialog
+  id="handbook-search"
+  listbox
+  clearable
+  shortcut="toggle"
+  labels={{ title: 'Search the handbook' }}
+  placeholder="Standards, skills, tools…"
+>
+  <Icon slot="close" name="x" />
+</SearchDialog>
+
+<script>
+  import { bindLumenSearchDialog } from '@santi020k/lumen-astro/search-dialog'
+
+  interface Entry {
+    title: string
+    description: string
+    href: string
+    meta: string
+    keywords: string
+  }
+
+  const isEntry = (item: unknown): item is Entry => typeof item === 'object' &&
+    item !== null &&
+    'title' in item &&
+    typeof item.title === 'string' &&
+    'description' in item &&
+    typeof item.description === 'string' &&
+    'href' in item &&
+    typeof item.href === 'string' &&
+    'meta' in item &&
+    typeof item.meta === 'string' &&
+    'keywords' in item &&
+    typeof item.keywords === 'string'
+
+  let index: Entry[] | undefined
+
+  bindLumenSearchDialog('handbook-search', async (query, signal) => {
+    if (!index) {
+      const response = await fetch('/search.json', { signal })
+      const data: unknown = await response.json()
+
+      if (!response.ok || !Array.isArray(data) || !data.every(isEntry))
+        throw new Error('Could not read the handbook index')
+
+      index = data
+    }
+
+    const terms = query.toLowerCase().split(/\s+/u)
+
+    return index
+      .flatMap(entry => {
+        const fields = [entry.title, entry.description, entry.keywords].map(
+          value => value.toLowerCase()
+        )
+
+        const scores = terms.map(term => fields.findIndex(field => field.includes(term)))
+
+        return scores.includes(-1) ? [] : [{ entry, score: scores.reduce((sum, value) => sum + value, 0) }];
+      })
+      .sort((left, right) => left.score - right.score)
+      .map(result => result.entry)
+  })
+</script>

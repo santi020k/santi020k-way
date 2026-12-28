@@ -32,12 +32,12 @@ import Base from '../layouts/Base.astro'
           <dd>Markdown and source metadata in Git.</dd>
         </div>
         <div>
-          <dt>Local retrieval</dt>
-          <dd>A packaged catalog, with no hosted search service.</dd>
+          <dt>Local reading</dt>
+          <dd>Plain Markdown in your checkout, with no hosted service.</dd>
         </div>
         <div>
           <dt>Deliberate updates</dt>
-          <dd>Preview changes. Keep a recovery path.</dd>
+          <dd>Review them in Git. Revert them the same way.</dd>
         </div>
       </dl>
     </aside>
@@ -75,8 +75,8 @@ import Base from '../layouts/Base.astro'
           <p class="tiny-label"><span>02</span> / Build</p>
           <h3>A validated catalog</h3>
           <p>
-            The shared package validates metadata and content hashes. Its CLI
-            and read-only MCP server search and retrieve the packaged references.
+            The shared package validates metadata and content hashes before the
+            plugins and the website use them.
           </p>
           <div class="architecture-paths">
             <code>@santi020k/way</code>
@@ -95,7 +95,7 @@ import Base from '../layouts/Base.astro'
           <ul class="architecture-destinations">
             <li>
               <strong>Codex & Claude Code</strong>
-              <span>Generated plugins with skills and local MCP retrieval.</span>
+              <span>Generated plugins with skills and their references.</span>
             </li>
             <li>
               <strong>The website</strong>
@@ -103,7 +103,7 @@ import Base from '../layouts/Base.astro'
             </li>
             <li>
               <strong>Global instructions</strong>
-              <span>Managed separately through explicit CLI setup.</span>
+              <span>One file, linked into every agent on the computer.</span>
             </li>
           </ul>
           <p class="architecture-stage-note">Adapt delivery to each host.</p>
@@ -122,31 +122,30 @@ import Base from '../layouts/Base.astro'
       <p class="eyebrow">Access & ownership</p>
       <h2 id="boundaries-title">Read freely.<br /> Change deliberately.</h2>
       <p>
-        Looking up a standard and installing instructions are separate operations.
+        Reading a standard and linking the instructions are separate operations.
         Your agent’s runtime configuration stays under your control.
       </p>
     </div>
     <dl class="architecture-boundaries">
       <div>
-        <dt><Icon name="search" aria-hidden="true" /> Search & retrieve</dt>
+        <dt><Icon name="search" aria-hidden="true" /> Read & search</dt>
         <dd>
-          The MCP reads the packaged catalog. It does not read arbitrary files
-          or change your agent’s configuration.
+          The standards are plain files. Your agent reads them where they are,
+          with no extra server to run.
         </dd>
       </div>
       <div>
-        <dt><Icon name="terminal" aria-hidden="true" /> Preview & install</dt>
+        <dt><Icon name="terminal" aria-hidden="true" /> Link & undo</dt>
         <dd>
-          CLI setup requires the exact preview hash before writing managed
-          instructions and versioned references. It preserves surrounding text
-          and retains a private backup receipt.
+          One command links the shared rules and skills into each agent. It skips
+          any file it did not create, and it can remove its own links.
         </dd>
       </div>
       <div>
         <dt><Icon name="shield-check" aria-hidden="true" /> Keep local control</dt>
         <dd>
           Models, permissions, trusted directories, credentials, and history stay
-          outside setup’s write scope. Rollback refuses to erase later instruction edits.
+          outside the script’s write scope.
         </dd>
       </div>
     </dl>
@@ -177,8 +176,8 @@ import Base from '../layouts/Base.astro'
           <p class="tiny-label">Accepted decision</p>
           <h3>Keep machine configuration local.</h3>
           <p>
-            Why a guidance update preserves your settings, requires an exact
-            preview, and keeps a recovery receipt.
+            Why setup links shared files and leaves your own files and settings
+            alone.
           </p>
         </div>
         <Icon name="arrow-up-right" aria-hidden="true" />
@@ -188,7 +187,7 @@ import Base from '../layouts/Base.astro'
   <div class="architecture-next">
     <div>
       <p class="eyebrow">Put the architecture to work</p>
-      <h2>Start with a preview.</h2>
+      <h2>Connect your agents.</h2>
     </div>
     <a class="text-action" href="/start/">
       Set up your agent <Icon name="arrow-right" aria-hidden="true" />

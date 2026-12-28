@@ -1,212 +1,420 @@
 ---
-import { ButtonLink, Icon } from '@santi020k/lumen-astro'
+import { Icon } from '@santi020k/lumen-astro'
 import { readCatalog } from '@santi020k/way/catalog'
 
+import Landscape from '../components/Landscape.astro'
 import Base from '../layouts/Base.astro'
+import { navigation } from '../lib/navigation'
 
-const areas = [
-  {
-    number: '01',
-    title: 'Design with a point of view.',
-    text: 'The Sculpted visual language, shared Theme tokens, and accessible Lumen components. Recognizable, without making every product the same.',
-    href: '/standards/design/',
-    label: 'Design & brand'
-  },
-  {
-    number: '02',
-    title: 'Choose what belongs.',
-    text: 'Find the right owned library. Keep reusable contracts in packages and business rules in the application. Record the reason behind a decision.',
-    href: '/standards/packages/',
-    label: 'Libraries & architecture'
-  },
-  {
-    number: '03',
-    title: 'Make quality observable.',
-    text: 'Strict types, meaningful tests, readable changes, and checks you can reproduce. Every claim comes with evidence of what actually ran.',
-    href: '/standards/quality/',
-    label: 'Engineering & delivery'
-  }
-]
+const chapters = [
+  [
+    'book-open',
+    'Standards',
+    'Find the rules for design, code review and releases.'
+  ],
+  [
+    'terminal',
+    'Skills',
+    'Choose an agent skill for testing, review or release.'
+  ],
+  [
+    'git-branch',
+    'Git workflow',
+    'Take a change from a worktree to the release branch.'
+  ],
+  ['layers', 'Ecosystem', 'Compare tools for interfaces, checks and delivery.'],
+  [
+    'box',
+    'Architecture',
+    'Trace a Markdown guide into the site and agent plugins.'
+  ],
+  ['tag', 'Changelog', 'Review release notes and find migration steps.']
+] as const
+
+const stack = [
+  ['Lumen', 'Interface components', 'lumen', 'layers'],
+  ['Theme', 'Color and typography', 'theme', 'palette'],
+  ['Site', 'Astro integration', 'edge-and-site', 'blocks'],
+  ['OG', 'Social previews', 'og', 'image'],
+  ['Pawl', 'Lint rules', 'pawl-and-tilde', 'file-text'],
+  ['Tilde', 'Spelling', 'pawl-and-tilde', 'spell-check'],
+  ['Astro Doctor', 'Astro diagnostics', 'astro-doctor', 'stethoscope'],
+  ['Quality', 'Checks and Git hooks', 'quality', 'check'],
+  ['Commitprompt', 'Commit messages', 'commitprompt', 'git-branch']
+] as const
+
+const chapterNumber = (index: number) => String(index).padStart(2, '0')
 ---
 
 <Base
-  title="A shared way to build"
-  description="Santiago Molina’s design language, engineering standards, and agent workflows. One versioned source for Codex, Claude Code, and the people building with them."
+  title="Engineering handbook"
+  description="How Santiago Molina builds software with Codex and Claude Code. Explore the standards, skills and Git workflow shared across projects."
 >
   <section class="hero">
     <div class="hero-copy">
-      <p class="eyebrow">
-        The santi020k Way <span class="version">{readCatalog().version} / open source</span>
-      </p>
+      <a class="edition" href="/changelog/">
+        <span></span> Engineering handbook <b>/</b> v{readCatalog().version}
+      </a>
       <h1>
-        A shared way
+        How we
         <br />
-        to <em>build.</em>
+        build<span>.</span>
       </h1>
-      <p class="lead">
-        The decisions, design language, and engineering habits behind the work.
-        Ready for you—and the agents working alongside you.
-      </p>
-      <div class="actions">
-        <ButtonLink href="/start/" variant="unstyled" class="primary-action">
-          Bring it to your workflow{' '}
-          <span>
-            <Icon name="arrow-up-right" aria-hidden="true" />
-          </span>
-        </ButtonLink>
-        <ButtonLink href="/standards/way-of-working/" variant="unstyled" class="text-action">
-          Read the way of working <Icon name="arrow-right" aria-hidden="true" />
-        </ButtonLink>
-      </div>
-      <p class="hero-note">
-        For Codex & Claude Code. Built from the same sources.
-      </p>
-    </div>
-    <div
-      class="context-card"
-      aria-label="A shared source connects your standards to Codex and Claude Code"
-    >
-      <div class="context-top">
-        <span class="tiny-label">Working context</span>
-        <span class="context-status">
-          <span></span>Versioned & traceable
-        </span>
-      </div>
-      <div class="context-request">
-        <span class="prompt-sign" aria-hidden="true">
-          &gt;
-        </span>
-        <p>
-          Build this
-          <br />
-          the santi020k way<span class="prompt-dot">.</span>
-        </p>
-      </div>
-      <div class="context-sources">
-        <p class="tiny-label">The right guidance, when it matters</p>
-        <a href="/standards/design/">
-          <Icon name="palette" aria-hidden="true" />
-          <span>Design & brand</span>
-          <code>theme + lumen</code>
-        </a>
-        <a href="/standards/architecture/">
-          <Icon name="layers" aria-hidden="true" />
-          <span>Architecture</span>
-          <code>scoped decisions</code>
-        </a>
-        <a href="/standards/core/">
-          <Icon name="terminal" aria-hidden="true" />
-          <span>Working agreements</span>
-          <code>shared standards</code>
-        </a>
-      </div>
-      <div class="context-clients">
-        <span>One source</span>
-        <span class="context-line" aria-hidden="true"></span>
-        <span>Codex</span>
-        <span>Claude Code</span>
-      </div>
-    </div>
-  </section>
-  <div class="principle-strip">
-    <span>01 / Read the project</span>
-    <span>02 / Find the right guidance</span>
-    <span>03 / Build & verify</span>
-  </div>
-  <section class="section">
-    <div class="section-heading">
-      <p class="eyebrow">A little less rediscovery</p>
-      <h2>
-        Good decisions
-        <br />
-        should travel.
-      </h2>
       <p>
-        Keep the useful context close to the work. Give every tool a clear
-        owner, and every convention a reason.
+        See how we plan, review and ship a change. Use the same standards
+        with Codex and Claude Code.
       </p>
+      <div class="hero-links">
+        <a class="begin" href="/standards/way-of-working/">
+          Read the guide <Icon name="arrow-right" />
+        </a>
+        <a class="setup" href="/start/">
+          <Icon name="terminal" /> Set up your agent
+        </a>
+      </div>
     </div>
-    <div class="area-list">
-      {areas.map(area => (
-        <a class="area-row" href={area.href}>
-          <span class="row-number">{area.number}</span>
-          <div>
-            <p class="tiny-label">{area.label}</p>
-            <h3>{area.title}</h3>
-            <p>{area.text}</p>
+    <Landscape />
+  </section>
+  <section class="chapters" aria-labelledby="contents">
+    <div class="index-label">
+      <h2 id="contents">Explore the handbook</h2>
+      <span>{chapterNumber(chapters.length)} chapters</span>
+    </div>
+    <div class="chapter-grid">
+      {chapters.map(([icon, title, summary], i) => (
+        <a href={navigation.find(page => page.label === title)?.href}>
+          <div aria-hidden="true">
+            <Icon name={icon} />
+            <span>{chapterNumber(i + 1)}</span>
           </div>
-          <Icon name="arrow-up-right" aria-hidden="true" />
+          <h3>
+            {title} <Icon name="arrow-up-right" />
+          </h3>
+          <p>{summary}</p>
         </a>
       ))}
     </div>
   </section>
-  <section class="section ecosystem">
+  <section class="stack" aria-labelledby="stack-title">
     <div>
-      <p class="eyebrow">Built on familiar foundations</p>
-      <h2>
-        Your tools.
-        <br />
-        Their real contracts.
-      </h2>
-      <p class="section-copy">
-        Way connects the ecosystem. Lumen owns the components, Theme owns the
-        visual foundations, and your project keeps its own decisions.
+      <p class="eyebrow">Behind the handbook</p>
+      <h2 id="stack-title">Tools we use<span>.</span></h2>
+      <p>
+        Explore the components,
+        lint rules and Git hooks we use to build and maintain this handbook.
       </p>
-      <ButtonLink
-        href="/standards/packages/"
-        variant="unstyled"
-        class="text-action"
-      >
-        Find the right package <Icon name="arrow-right" aria-hidden="true" />
-      </ButtonLink>
-    </div>
-    <div class="ecosystem-list">
-      <a
-        href="https://lumen.santi020k.com"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span>Lumen</span>
-        <span>Interfaces & interactions</span>
-        <Icon name="arrow-up-right" aria-hidden="true" />
-      </a>
-      <a
-        href="https://theme.santi020k.com"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span>Theme</span>
-        <span>Tokens, typography & assets</span>
-        <Icon name="arrow-up-right" aria-hidden="true" />
-      </a>
-      <a href="/standards/quality/">
-        <span>Quality</span>
-        <span>Checks & validation</span>
-        <Icon name="arrow-up-right" aria-hidden="true" />
-      </a>
-      <a href="/standards/pull-requests/">
-        <span>Commitprompt</span>
-        <span>Clear, reviewable changes</span>
-        <Icon name="arrow-up-right" aria-hidden="true" />
+      <a class="text-action" href="https://github.com/santi020k/santi020k-way">
+        View source on GitHub <Icon name="arrow-up-right" />
       </a>
     </div>
-  </section>
-  <section class="closing">
-    <p class="eyebrow">A considered starting point</p>
-    <h2>
-      Shared standards.
-      <br />
-      <em>Your project’s context.</em>
-    </h2>
-    <p>
-      Start with a preview. Keep your local preferences. Update deliberately,
-      with a way back.
-    </p>
-    <ButtonLink href="/start/" variant="unstyled" class="primary-action">
-      Set up your agent{' '}
-      <span>
-        <Icon name="arrow-up-right" aria-hidden="true" />
-      </span>
-    </ButtonLink>
+    <ul class="tool-list">
+      {stack.map(([name, purpose, id, icon]) => (
+        <li>
+          <a href={`/standards/packages/#${id}`}>
+            <Icon name={icon} />
+            <strong>{name}</strong>
+            <span class="purpose">{purpose}</span>
+            <Icon name="arrow-up-right" />
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 </Base>
+<style>
+  :global(main):has(.hero) {
+    container-type: inline-size;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    align-items: center;
+    padding-block: clamp(2rem, 5cqi, 4rem);
+  }
+  .hero-copy {
+    overflow-wrap: anywhere;
+  }
+  .hero :global(.landscape) {
+    margin-right: clamp(-4rem, (75rem - 100vw) / 2, 0px);
+  }
+  .edition,
+  .index-label,
+  .chapter-grid a > div {
+    font:
+      500 0.72rem/1.5 ui-monospace,
+      monospace;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .edition {
+    width: fit-content;
+    min-height: 44px;
+    margin-block: -0.75rem;
+    flex-wrap: wrap;
+  }
+  .edition span {
+    width: 0.58rem;
+    height: 0.58rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--signal);
+  }
+  .edition b {
+    opacity: 0.45;
+  }
+  h1 {
+    font-size: min(10.5cqi, 8.25rem);
+    line-height: 0.92;
+    letter-spacing: -0.052em;
+    font-weight: 600;
+    margin-block: clamp(1rem, 2cqi, 1.6rem);
+  }
+  h1 span, .stack h2 span {
+    color: var(--signal);
+  }
+  p {
+    color: var(--site-ink-soft);
+    line-height: 1.6;
+    font-size: clamp(1rem, 1.55cqi, 1.15rem);
+    text-wrap: pretty;
+    max-width: 27rem;
+  }
+  .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 25rem;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .hero-links a {
+    display: inline-flex;
+    flex: 1 1 11.5rem;
+    justify-content: center;
+    border-radius: 100px;
+    padding: 0.65rem 1rem;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.925rem;
+    font-weight: 550;
+    min-height: 3.25rem;
+  }
+  .begin {
+    background: var(--site-brand-solid);
+    color: var(--site-brand-mark-ink);
+  }
+  .setup {
+    border: 1px solid var(--site-line);
+    background: var(--site-surface);
+  }
+  .setup:hover {
+    border-color: currentColor;
+  }
+  .begin:hover {
+    background: var(--site-brand-hover);
+  }
+  a:hover:not(.begin) {
+    color: var(--site-accent);
+  }
+  .index-label {
+    justify-content: space-between;
+    padding: 1.2rem 0;
+    border-block: 1px solid var(--site-line);
+  }
+  .index-label h2 {
+    font-family: var(--ui-font);
+    line-height: 1.2;
+    font-size: clamp(1.25rem, 2.2cqi, 1.65rem);
+    text-transform: none;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .index-label span {
+    flex: none;
+    color: var(--site-ink-soft);
+  }
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .chapter-grid a {
+    padding: clamp(1.25rem, 2.6cqi, 2rem);
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--site-line);
+  }
+  @container (width >= 56rem) {
+    .chapter-grid a:not(:nth-child(3n + 1)) {
+      border-left: 1px solid var(--site-line);
+    }
+  }
+  .chapter-grid a:is(:hover, :focus-visible) h3 {
+    color: var(--site-accent);
+  }
+  .chapter-grid a:is(:hover, :focus-visible),
+  .tool-list a:is(:hover, :focus-visible) {
+    background: var(--site-surface);
+  }
+  .chapter-grid a > div,
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chapter-grid a > div {
+    color: var(--site-accent);
+  }
+  @container (width >= 34rem) {
+    .chapter-grid a > div::before {
+      content: '';
+      flex: 1;
+      border-top: 1px dashed var(--site-line);
+    }
+    .chapter-grid div :global(.ui-icon) {
+      order: -1;
+    }
+  }
+  .chapter-grid div :global(.ui-icon),
+  .chapter-grid div :global(svg) {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  h3 {
+    margin: 1.35rem 0 0.6rem;
+    font-weight: 560;
+  }
+  .chapter-grid p {
+    font-size: 1rem;
+  }
+  .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(2rem, 6cqi, 5rem);
+    align-items: center;
+    padding-block: clamp(2.5rem, 7cqi, 5rem);
+    overflow-wrap: anywhere;
+  }
+  .stack .eyebrow {
+    color: var(--site-accent);
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .stack h2 {
+    margin-bottom: 1.25rem;
+  }
+  .stack .text-action {
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 550;
+  }
+  .tool-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--site-line);
+  }
+  .tool-list a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0.5rem;
+    border-bottom: 1px solid var(--site-line);
+  }
+  .tool-list strong {
+    font-size: clamp(1.1rem, 1.8cqi, 1.35rem);
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    font-weight: 560;
+  }
+  .tool-list .purpose {
+    color: var(--site-ink-soft);
+    line-height: 1.4;
+  }
+  .tool-list :global(.ui-icon:first-child) {
+    color: var(--site-accent);
+  }
+  @container (43rem <= width < 56rem) or (width < 30rem) {
+    .tool-list a {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.125rem 0.75rem;
+      padding: 0.875rem 0;
+    }
+    .tool-list .purpose {
+      grid-column: 2;
+    }
+    .tool-list :global(.ui-icon:last-child) {
+      grid-area: 1 / 3 / 3 / 4;
+    }
+  }
+  @container (width < 56rem) {
+    .hero-links {
+      gap: 0.6rem;
+    }
+    .hero-links a {
+      font-size: 0.85rem;
+      gap: 0.4rem;
+      flex-basis: 10rem;
+      min-height: 44px;
+      padding: 0.5rem 0.625rem;
+    }
+    .edition,
+    .index-label {
+      font-size: 0.65rem;
+      gap: 0.55rem;
+    }
+    .chapter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .chapter-grid a:nth-child(even) {
+      border-left: 1px solid var(--site-line);
+    }
+  }
+  @container (width < 43rem) {
+    .hero, .stack {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.3rem;
+    }
+    .hero {
+      padding-bottom: 1.25rem;
+    }
+    .hero :global(.landscape) {
+      width: min(100%, 29rem);
+      margin-inline: auto;
+    }
+    h1 {
+      font-size: min(22cqi, 6rem);
+    }
+  }
+  @container (width < 34rem) {
+    .chapter-grid {
+      display: block;
+    }
+    .chapter-grid a, .chapter-grid a:nth-child(even) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.35rem 1rem;
+      padding: 1.35rem 0;
+      border-left: 0;
+    }
+    .chapter-grid a > div {
+      grid-row: span 2;
+      flex-direction: column;
+      justify-content: start;
+      padding-top: 0.2rem;
+    }
+    h3 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    .chapter-grid p {
+      font-size: 0.9375rem;
+    }
+  }
+  @container (width < 20rem) {
+    .edition b, .edition span, .index-label span {
+      display: none;
+    }
+  }
+</style>

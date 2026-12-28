@@ -20,9 +20,14 @@ Shared design language, library choices, architecture decisions, and working agr
 Santiago-owned projects—available to Codex, Claude Code, and people from the same versioned sources.
 
 Read the guides at [way.santi020k.com](https://way.santi020k.com), explore the
-[public source](https://github.com/santi020k/santi020k-way), or download the CLI and agent plugins
+[public source](https://github.com/santi020k/santi020k-way), or download the agent plugins
 from [GitHub Releases](https://github.com/santi020k/santi020k-way/releases).
-Publication and deployment follow the [release plan](docs/release-v0.2.0.md).
+Publication and deployment follow the [release plan](docs/release-v0.3.0.md).
+
+Search the handbook with Cmd or Ctrl + K. Browse the [skills](https://way.santi020k.com/skills/),
+[ecosystem](https://way.santi020k.com/ecosystem/), [Git workflow](https://way.santi020k.com/workflow/)
+and [changelog](https://way.santi020k.com/changelog/). Upgrading from 0.2? Read the
+[migration steps](docs/release-v0.3.0.md#migrate-from-02) before removing the old CLI or MCP integration.
 
 ## Understand the way of working
 
@@ -34,17 +39,64 @@ practical task walkthrough and examples.
 No agent setup is required to read or apply it. For a specific task, follow the guide's reading
 map into the detailed standards. Repository-specific decisions keep their own scope.
 
+## Install Way in a project
+
+From the project root with Node 22.23.4 or later, run this after the 0.3.0 npm release.
+
+```sh
+npx @santi020k/way
+```
+
+This adds skills under `.agents/skills` and `.claude/skills` plus starter
+[AGENTS.md](templates/AGENTS.md) and [CLAUDE.md](templates/CLAUDE.md) files.
+It skips existing files and skill directories. Review the additions and restart your agent.
+Try asking it to use way-review on your current diff. No global settings change.
+
+Choose one host, list skills or install just one without adding instructions.
+
+```sh
+npx @santi020k/way claude
+npx @santi020k/way list
+npx @santi020k/way codex way-review
+```
+
+To uninstall, save your edits and remove only the paths reported as added.
+For an upgrade, rerun the installer after removal. Once GitHub Release v0.3.0 is available,
+you can also install without the npm registry.
+
+```sh
+npx --package=https://github.com/santi020k/santi020k-way/releases/download/v0.3.0/santi020k-way-0.3.0.tgz way
+```
+
+### Native plugins
+
+For use across projects, choose a native marketplace instead of copying project skills.
+These commands use the built marketplace tag published with v0.3.0.
+
+```sh
+# Codex
+codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v0.3.0 && codex plugin add santi020k-way@santi020k-way
+
+# Claude Code
+claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.3.0 && claude plugin install santi020k-way@santi020k-way
+```
+
+## Use the Quality preset
+
+Quality 5.1 includes the Way policy. Add `extends: "@santi020k/way"` to a new
+`quality.yml` with `version: 1`. The agent installer is optional and cannot override
+the bundled policy. To use a team's installed package instead, select
+`extends: "@team/quality-preset"`. The `npm:` prefix is optional for scoped packages.
+See [shared policy setup](docs/implementation.md#shared-quality-policy)
+for the package layout and migration preview.
+
 ## Start locally
 
-Requires Node >=22.22.3 and pnpm 10.34.3.
+Requires Node >=22.23.4 and pnpm 10.34.3.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm way list
-pnpm way search "design"
-pnpm way read packages
-pnpm way backups codex
 pnpm dev
 ```
 
@@ -54,46 +106,90 @@ Browser tests start their own preview at `http://127.0.0.1:4329`; set `WAY_TEST_
 port when running concurrent worktrees. An existing server is never reused.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
-Install [Quality CLI](https://github.com/santi020k/quality/releases) >=1.2.0, then run
-`pnpm hooks:install`. Dependency installation also installs the configured hooks when Quality is
-available. Pre-commit checks policy, lint, types, and formatting without rewriting staged files;
-commit-msg validates Commitprompt conventions; pre-push runs `pnpm verify`. Missing or outdated
-Quality prints setup guidance during installation, and explicit hook installation fails until it
-is available. CI and source archives skip automatic hook setup. Existing hook managers and
-unmanaged hooks are preserved; resolve a reported conflict before installing.
+The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v5.0.0)
+5.0.0 and sets up hooks. Run `pnpm hooks:install` to reinstall them and `pnpm exec quality hooks status`
+to inspect them. Pre-commit checks policy, lint, types and formatting without rewriting staged files.
+Commit-msg validates Commitprompt conventions and pre-push runs `pnpm verify`. CI and source archives
+skip automatic setup. Resolve any conflicts with existing hook managers before installing.
 
-GitHub Actions runs the same full gate for pull requests and before release publication or
-automatic website deployment from `main`. Production deployment uses the protected `production`
-environment and Infisical OIDC; see the [release plan](docs/release-v0.2.0.md) for setup and recovery.
+On pull requests, [Check](docs/implementation.md#incremental-checks) can reuse a recent browser pass
+when its inputs are unchanged. Release publication and automatic website deployment from `main`
+always require full validation. Production deployment uses the protected `production`
+environment and Infisical OIDC; see the [release plan](docs/release-v0.3.0.md) for setup and recovery.
 
-## Add it to your agent
+## Link a persistent checkout
 
 ```sh
-# Preview first; writes require the approval hash from this preview.
-pnpm way setup codex
-pnpm way setup claude
+pnpm run link
+```
 
-# Install the generated Codex plugin marketplace.
+Run this from the persistent checkout. The shared rules and task skills are linked to Claude Code,
+Codex, Zed and Antigravity. The link command also adds `git task` and three Claude reviewers.
+Use `pnpm run link --remove` to disconnect. Existing unrelated links and files stay in place.
+
+| Task                                          | Skill                  |
+| --------------------------------------------- | ---------------------- |
+| Isolate, integrate and audit local work       | `merge-into-release`   |
+| Check versions, evidence and release blockers | `release-project`      |
+| Resume work with its original constraints     | `continue-work`        |
+| Compare a revision against a visual baseline  | `polish-design`        |
+| Inventory projects and coordinate changes     | `work-across-projects` |
+| Verify a flow in the browser or simulator     | `check-the-app`        |
+
+Platform guides cover Workers and D1, iOS simulators, bilingual copy, Mac builds and store readiness.
+For workspace reviews run `node skills/work-across-projects/scripts/inventory.mjs ..`. Add `--stack`
+to run the installed Quality stack check in each configured project. Review findings exit with code 1.
+Compare repeated reports with the same project list, and distinguish open tasks from abandoned work.
+
+### Live operations
+
+The optional `pnpm run link --guards` adds a PreToolUse command to Claude and Codex user settings.
+It recognizes common direct publish, remote database, deploy and hook-skipping commands under the
+workspace. Review any host trust prompts. Use `pnpm run link --guards --remove` to remove the integration.
+Shell matching is a warning layer and cannot enforce permissions on scripts or indirect commands.
+
+For a package script, copy `templates/guard-live.mjs` into `.agents/` at the repository root.
+Prefix the script with `node .agents/guard-live.mjs project/site:deploy &&`, adjusting its relative path and
+unique action name. It permits GitHub Actions jobs, Cloudflare Pages and Workers Builds. An explicitly
+approved local invocation may supply the same action name as `APPROVED_LIVE_ACTION` for that invocation.
+Keep the existing provider permissions, release checks and environment approvals in place. The guard
+prevents mistakes and does not authenticate operators. Test the guard alone with fictional inputs.
+
+The build, review and release skills come with their own copy of the standards, as a plugin:
+
+```sh
+# Codex
 codex plugin marketplace add ./packages/plugin/dist/codex
 codex plugin add santi020k-way@santi020k-way
 
-# Load the Claude Code plugin for a session.
+# Claude Code, for one session
 claude --plugin-dir ./packages/plugin/dist/claude/santi020k-way
 ```
 
-The plugin supplies build, review and release skills plus a read-only MCP server. Its tools search
-and retrieve the packaged standards without reading arbitrary files or sending your code anywhere.
-The CLI separately manages global instructions with preview, backup and rollback. Your model,
-permissions, trusted directories, credentials and other runtime settings remain local. Optional
-MCP-only examples live in `config/`; avoid registering the server twice.
+## Merge every task into one release branch
+
+Each repository has one open release branch. Every task starts from it and merges back into it, so work
+does not wait in side branches.
+
+```sh
+git task start feat/short-title        # new branch and folder, from the release branch
+git task finish --check "pnpm check"   # merge, check, then remove the folder and the branch
+git task status                        # open tasks, and files that two of them change
+git task clean                         # finished work that can be removed; add --apply to remove it
+git task audit                         # read-only check for leftover work before handoff
+```
+
+It never pushes, rewrites commits or forces a removal. The
+[skill](skills/merge-into-release/SKILL.md) covers conflicts and choosing the release branch.
 
 ## Workspace
 
 | Location              | Responsibility                                                                 |
 | --------------------- | ------------------------------------------------------------------------------ |
 | `standards/`          | Shared guidance, original global policy, scoped decisions and catalog metadata |
-| `packages/way/`       | `@santi020k/way`: CLI, typed catalog, read-only MCP and safe instruction setup |
-| `skills/`             | Focused source workflows for build, review and release                         |
+| `packages/way/`       | `@santi020k/way`: the typed catalog that the plugins and the website read      |
+| `instructions/`       | The short rules that every agent on the computer loads                         |
+| `skills/`             | Focused workflows for build, review, release and merging into a release branch |
 | `packages/plugin/`    | Generated Codex and Claude marketplace distributions                           |
 | `apps/website/`       | Astro documentation site using Lumen and Theme                                 |
 | `docs/`, `templates/` | Existing engineering standards, reusable templates and release guidance        |

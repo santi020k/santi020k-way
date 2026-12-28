@@ -1,12 +1,25 @@
 import { execFileSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
+
+// The root manifest pins the exact Quality CLI; never duplicate that version here.
+const readRequiredVersion = () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const required = manifest.devDependencies?.['@santi020k/quality']
+
+  if (typeof required !== 'string' || !/^\d+\.\d+\.\d+$/u.test(required)) {
+    throw new Error('package.json must pin an exact @santi020k/quality devDependency version.')
+  }
+
+  return required
+}
 
 const installHooks = () => {
   // Dependency installation in CI and published archives must not modify Git hooks.
   if (process.env.CI) return
 
   const automatic = process.argv.includes('--automatic')
-  const guidance = 'Install Quality CLI >=1.2.0 (https://github.com/santi020k/quality/releases), then run pnpm hooks:install.'
+  const required = readRequiredVersion()
+  const guidance = `Quality CLI ${required} is required. Run pnpm install --frozen-lockfile, then pnpm hooks:install.`
   let repositoryRoot
 
   try {
@@ -38,12 +51,12 @@ const installHooks = () => {
     return
   }
 
-  const match = /^quality (\d+)\.(\d+)\.(\d+)$/u.exec(version)
+  if (version !== `quality ${required}`) {
+    const message = `Unsupported Quality CLI version (found ${JSON.stringify(version)}). ${guidance}`
 
-  if (!match || (Number(match[1]) < 1 || (Number(match[1]) === 1 && Number(match[2]) < 2))) {
-    if (!automatic) throw new Error(`Unsupported Quality CLI version. ${guidance}`)
+    if (!automatic) throw new Error(message)
 
-    console.error(`Unsupported Quality CLI version. ${guidance}`)
+    console.error(message)
 
     return
   }

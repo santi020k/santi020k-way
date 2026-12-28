@@ -24,15 +24,15 @@ const pathExists = async filePath => {
 }
 
 const entries = await readdir(projectsDirectory, { withFileTypes: true })
-const repositories = []
+const candidates = entries
+  .filter(entry => entry.isDirectory())
+  .map(entry => join(projectsDirectory, entry.name))
 
-for (const entry of entries) {
-  if (!entry.isDirectory()) continue
+const gitChecks = await Promise.all(
+  candidates.map(repository => pathExists(join(repository, '.git')))
+)
 
-  const repository = join(projectsDirectory, entry.name)
-
-  if (await pathExists(join(repository, '.git'))) repositories.push(repository)
-}
+const repositories = candidates.filter((_, index) => gitChecks[index])
 
 repositories.sort((left, right) => basename(left).localeCompare(basename(right)))
 
@@ -58,7 +58,19 @@ console.log('| Repository | PR title workflow |')
 
 console.log('| --- | --- |')
 
-for (const repository of repositories) {
+const readWorkflow = async repository => {
+  if (exceptions.has(basename(repository))) return
+
+  const workflowPath = join(repository, '.github/workflows/pr-title.yml')
+
+  return (await pathExists(workflowPath)) ?
+    readFile(workflowPath, 'utf8') :
+    undefined
+}
+
+const workflows = await Promise.all(repositories.map(readWorkflow))
+
+for (const [index, repository] of repositories.entries()) {
   const repositoryName = basename(repository)
   const exception = exceptions.get(repositoryName)
 
@@ -68,11 +80,7 @@ for (const repository of repositories) {
     continue
   }
 
-  const workflowPath = join(repository, '.github/workflows/pr-title.yml')
-
-  const workflow = (await pathExists(workflowPath)) ?
-    await readFile(workflowPath, 'utf8') :
-    undefined
+  const workflow = workflows[index]
 
   const isSemanticEquivalent =
     workflow &&

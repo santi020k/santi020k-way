@@ -30,17 +30,30 @@ test('website regeneration removes retired sources and templates while preservin
 
   await writeFile(new URL('current.md', templates), 'current template')
 
-  for (let run = 0; run < 2; run++) {
+  const regenerateAndVerify = async () => {
     await buildWebsiteSources(root, [{ id: 'current', content: 'current guidance' }])
 
-    assert.deepEqual(await readdir(new URL('sources/', publicRoot)), ['current.md'])
+    const [sources, downloads, source, download, asset] = await Promise.all([
+      readdir(new URL('sources/', publicRoot)),
+      readdir(new URL('downloads/', publicRoot)),
+      readFile(new URL('sources/current.md', publicRoot), 'utf8'),
+      readFile(new URL('downloads/current.md', publicRoot), 'utf8'),
+      readFile(new URL('favicon.svg', publicRoot), 'utf8')
+    ])
 
-    assert.deepEqual(await readdir(new URL('downloads/', publicRoot)), ['current.md'])
+    assert.deepEqual(sources, ['current.md'])
 
-    assert.equal(await readFile(new URL('sources/current.md', publicRoot), 'utf8'), 'current guidance')
+    assert.deepEqual(downloads, ['current.md'])
 
-    assert.equal(await readFile(new URL('downloads/current.md', publicRoot), 'utf8'), 'current template')
+    assert.equal(source, 'current guidance')
 
-    assert.equal(await readFile(new URL('favicon.svg', publicRoot), 'utf8'), 'static asset')
+    assert.equal(download, 'current template')
+
+    assert.equal(asset, 'static asset')
   }
+
+  // Regenerating twice must produce the same result.
+  await regenerateAndVerify()
+
+  await regenerateAndVerify()
 })

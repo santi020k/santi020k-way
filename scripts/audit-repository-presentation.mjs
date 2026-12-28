@@ -36,20 +36,25 @@ const directoryEntries = await readdir(projectsDirectory, {
   withFileTypes: true
 })
 
+const candidateRepositories = directoryEntries
+  .filter(entry => entry.isDirectory() && !excludedRepositories.has(entry.name))
+  .map(entry => join(projectsDirectory, entry.name))
+
+const canonicalGitPaths = await Promise.all(
+  candidateRepositories.map(async repository => {
+    const gitPath = join(repository, '.git')
+
+    return (await pathExists(gitPath)) ? realpath(gitPath) : undefined
+  })
+)
+
 const repositories = []
 const seenGitDirectories = new Set()
 
-for (const entry of directoryEntries) {
-  if (!entry.isDirectory()) continue
+for (const [index, repository] of candidateRepositories.entries()) {
+  const canonicalGitPath = canonicalGitPaths[index]
 
-  if (excludedRepositories.has(entry.name)) continue
-
-  const repository = join(projectsDirectory, entry.name)
-  const gitPath = join(repository, '.git')
-
-  if (!(await pathExists(gitPath))) continue
-
-  const canonicalGitPath = await realpath(gitPath)
+  if (canonicalGitPath === undefined) continue
 
   if (seenGitDirectories.has(canonicalGitPath)) continue
 
@@ -66,19 +71,35 @@ console.log('| Repository | README | Root package | License |')
 
 console.log('| --- | --- | --- | --- |')
 
-for (const repository of repositories) {
+const readOptionalFile = async filePath =>
+  (await pathExists(filePath)) ? readFile(filePath, 'utf8') : undefined
+
+const readOptionalJson = async filePath =>
+  (await pathExists(filePath)) ? readJson(filePath) : undefined
+
+const repositorySources = await Promise.all(
+  repositories.map(async repository => {
+    const licensePaths = ['LICENSE', 'LICENSE.md'].map(file => join(repository, file))
+
+    const [readme, manifest, licenseChecks] = await Promise.all([
+      readOptionalFile(join(repository, 'README.md')),
+      readOptionalJson(join(repository, 'package.json')),
+      Promise.all(licensePaths.map(pathExists))
+    ])
+
+    return { repository, readme, manifest, hasLicense: licenseChecks.some(Boolean) }
+  })
+)
+
+for (const { repository, readme, manifest, hasLicense } of repositorySources) {
   const issues = []
-  const readmePath = join(repository, 'README.md')
-  const packagePath = join(repository, 'package.json')
-  const licensePaths = ['LICENSE', 'LICENSE.md'].map(file => join(repository, file))
   let readmeStatus
 
-  if (!(await pathExists(readmePath))) {
+  if (readme === undefined) {
     readmeStatus = 'missing'
 
     issues.push('README')
   } else {
-    const readme = await readFile(readmePath, 'utf8')
     const readmeIssues = []
 
     if (
@@ -104,8 +125,7 @@ for (const repository of repositories) {
 
   let packageStatus = 'not applicable'
 
-  if (await pathExists(packagePath)) {
-    const manifest = await readJson(packagePath)
+  if (manifest !== undefined) {
     const packageIssues = []
 
     if (typeof manifest.private !== 'boolean')
@@ -128,10 +148,6 @@ for (const repository of repositories) {
     issues.push(...packageIssues.map(issue => `package ${issue}`))
   }
 
-  const hasLicense = (await Promise.all(licensePaths.map(pathExists))).some(
-    Boolean
-  )
-
   const licenseException = licenseReviewExceptions.has(basename(repository))
   let licenseStatus = 'missing or owner decision required'
 
@@ -150,36 +166,44 @@ for (const repository of repositories) {
 const collectPackageManifests = async directory => {
   if (!(await pathExists(directory))) return []
 
-  const manifests = []
   const entries = await readdir(directory, { withFileTypes: true })
 
-  for (const entry of entries) {
+  const nestedManifests = await Promise.all(entries.map(entry => {
     const entryPath = join(directory, entry.name)
 
     if (entry.isDirectory()) {
-      if (ignoredPackageDirectories.has(entry.name)) continue
-
-      manifests.push(...(await collectPackageManifests(entryPath)))
-    } else if (entry.isFile() && entry.name === 'package.json') {
-      manifests.push(entryPath)
+      return ignoredPackageDirectories.has(entry.name) ?
+        [] :
+        collectPackageManifests(entryPath)
     }
-  }
 
-  return manifests
+    return entry.isFile() && entry.name === 'package.json' ? [entryPath] : []
+  }))
+
+  return nestedManifests.flat()
 }
 
 console.log('\n| npm package | Metadata |')
 
 console.log('| --- | --- |')
 
-for (const repository of repositories) {
+const readPackageManifests = async repository => {
   const packageManifests = await collectPackageManifests(
     join(repository, 'packages')
   )
 
-  for (const manifestPath of packageManifests.sort()) {
-    const manifest = await readJson(manifestPath)
+  return Promise.all(
+    packageManifests.sort().map(async manifestPath => ({
+      manifestPath,
+      manifest: await readJson(manifestPath)
+    }))
+  )
+}
 
+const repositoryPackages = await Promise.all(repositories.map(readPackageManifests))
+
+for (const packages of repositoryPackages) {
+  for (const { manifestPath, manifest } of packages) {
     if (!manifest.name || manifest.private === true) continue
 
     if (marketplacePackageNames.has(manifest.name)) {

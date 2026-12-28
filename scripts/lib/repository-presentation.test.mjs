@@ -40,14 +40,16 @@ test('presentation audit ignores installed dependencies and generated package ma
 
   await writeFile(join(packageRoot, 'package.json'), JSON.stringify(metadata))
 
-  for (const folder of ['node_modules/dependency', 'dist', 'build', '.git', '.next', '.turbo', 'fixtures']) {
+  const ignoredFolders = ['node_modules/dependency', 'dist', 'build', '.git', '.next', '.turbo', 'fixtures']
+
+  await Promise.all(ignoredFolders.map(async folder => {
     const directory = join(packageRoot, folder)
 
     await mkdir(directory, { recursive: true })
 
     // These manifests are neither repository-owned packages nor audit inputs.
     await writeFile(join(directory, 'package.json'), 'not a source manifest')
-  }
+  }))
 
   const run = () => spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' })
   const clean = run()

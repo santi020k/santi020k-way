@@ -1,0 +1,9 @@
+{
+  "baseFromRunName": true,
+  "workflow": "check.yml",
+  "impact": "quality-validation.json",
+  "jobs": {
+    "repository": { "node": "repository" },
+    "browser": { "node": "browser" }
+  }
+}

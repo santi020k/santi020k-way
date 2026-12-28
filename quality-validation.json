@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "global_inputs": [
+    ".github/incremental-ci.json",
+    ".github/workflows/check.yml",
+    "quality-validation.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "turbo.json",
+    "tsconfig.json",
+    "scripts/install-quality-hooks.mjs",
+    "apps/website/",
+    "packages/way/",
+    "standards/",
+    "templates/",
+    "docs/way-of-working.md",
+    "docs/quality-standard.md",
+    "docs/release-standard.md",
+    "docs/pull-request-standard.md",
+    "docs/repository-presentation-standard.md",
+    "scripts/build-catalog.mjs",
+    "scripts/build-website-sources.mjs",
+    "scripts/lib/website-sources.mjs"
+  ],
+  "nodes": {
+    "repository": {
+      "always": true,
+      "inputs": [
+        "README.md",
+        "AGENTS.md",
+        "LICENSE",
+        ".changeset/",
+        ".agents/",
+        "agents/",
+        "docs/assets/",
+        "docs/implementation.md",
+        "docs/repository-audit.md",
+        "docs/release-v0.2.0.md",
+        "hooks/",
+        "instructions/",
+        "packages/plugin/",
+        "quality.yml",
+        "quality-readiness.json",
+        "eslint.config.mjs",
+        "pawl.config.ts",
+        "tilde.toml",
+        ".prettierignore",
+        ".prettierrc.json",
+        "scripts/build-plugin.mjs",
+        "scripts/check-artifacts.mjs",
+        "scripts/package-release.mjs",
+        "scripts/lib/"
+      ],
+      "command": "pnpm",
+      "args": ["run", "ci:repository"]
+    },
+    "browser": {
+      "inputs": ["tests/", "playwright.config.ts", "skills/"],
+      "command": "pnpm",
+      "args": ["run", "ci:browser"]
+    }
+  }
+}

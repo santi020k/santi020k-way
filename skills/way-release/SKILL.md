@@ -1,6 +1,6 @@
 ---
 name: way-release
-description: Prepare or assess a requested release for a Santiago-owned package, application, or website using its actual release family and authorization boundaries.
+description: Apply the bundled Way release engineering standards for a policy review or release process design. Use release-project for operational readiness checks.
 ---
 
 Read [release engineering](references/release.md) and the release, Git, data safety, secret, and review sections in [the full reference](references/global-original.md). Inspect the repository release plan, refs, worktrees, manifests, current checks, and latest review feedback.

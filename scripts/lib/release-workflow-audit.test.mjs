@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-test('release audit requires an actual version command rather than a Node version setting', async t => {
+const auditFixture = async t => {
   const root = await mkdtemp(join(tmpdir(), 'way-release-audit-'))
 
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -28,14 +28,20 @@ test('release audit requires an actual version command rather than a Node versio
 
   await mkdir(workflows, { recursive: true })
 
-  for (const [versionLine, expectedStatus] of [
-    ['', 1],
-    ['          # version: pnpm changeset version', 1],
-    ['          version: ""', 1],
-    ['          version: pnpm changeset version', 0],
-    ['          version-script: pnpm changeset version', 0],
-    ['        with: { version: pnpm changeset version }', 0]
-  ]) {
+  return { script, workflows }
+}
+
+for (const [versionLine, expectedStatus] of [
+  ['', 1],
+  ['          # version: pnpm changeset version', 1],
+  ['          version: ""', 1],
+  ['          version: pnpm changeset version', 0],
+  ['          version-script: pnpm changeset version', 0],
+  ['        with: { version: pnpm changeset version }', 0]
+]) {
+  test(`release audit requires an actual version command rather than a Node version setting: ${JSON.stringify(versionLine.trim())}`, async t => {
+    const { script, workflows } = await auditFixture(t)
+
     await writeFile(join(workflows, 'release.yml'), [
       'name: Release',
       'on: workflow_dispatch',
@@ -60,14 +66,15 @@ test('release audit requires an actual version command rather than a Node versio
 
     assert.equal(result.status, expectedStatus, `${versionLine}\n${result.stdout}\n${result.stderr}`)
 
-    if (expectedStatus === 1) assert.match(result.stdout, /version command/u)
-    else assert.match(result.stdout, /example.*none/u)
+    assert.match(result.stdout, expectedStatus === 1 ? /version command/u : /example.*none/u)
 
     if (expectedStatus === 0) {
       const secondStep = '\n      - uses: changesets/action@v1\n        env:\n          GITHUB_TOKEN: ${{ github.token }}'
       const path = join(workflows, 'release.yml')
 
-      await writeFile(path, `${await readFile(path, 'utf8')}${secondStep}`)
+      const current = await readFile(path, 'utf8')
+
+      await writeFile(path, `${current}${secondStep}`)
 
       const missing = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' })
 
@@ -75,5 +82,5 @@ test('release audit requires an actual version command rather than a Node versio
 
       assert.match(missing.stdout, /version command/u)
     }
-  }
-})
+  })
+}

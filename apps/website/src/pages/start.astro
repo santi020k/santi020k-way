@@ -4,75 +4,92 @@ import { readCatalog } from '@santi020k/way/catalog'
 
 import Base from '../layouts/Base.astro'
 
-const setup = ['codex', 'claude'].map(agent => ({
-  value: agent,
-  label: agent === 'codex' ? 'Codex' : 'Claude Code',
-  language: 'bash',
-  code: [
-    `pnpm way setup ${agent}`,
-    '# Review the preview, then use its exact approval hash:',
-    `pnpm way setup ${agent} --apply <preview-hash>`
+const { version } = readCatalog()
+const releases = 'https://github.com/santi020k/santi020k-way/releases'
+const install = (host: 'codex' | 'claude') => {
+  const folder = `way-${host}-${version}`
+  const archive = `santi020k-way-${host}-${version}.tgz`
+  const command = host === 'codex' ? 'add' : 'install'
+
+  return [
+    `mkdir ${folder} &&`,
+    `tar -xzf ${archive} -C ${folder} &&`,
+    `${host} plugin marketplace add "./${folder}" &&`,
+    `${host} plugin ${command} santi020k-way@santi020k-way`
   ].join('\n')
-}))
+}
 ---
 
 <Base
   title="Get started"
-  description="Preview and install shared guidance for Codex and Claude Code, connect the local MCP catalog, and keep a verified rollback path."
+  description="Connect Claude Code, Codex, Zed and Antigravity to one set of shared rules, add the skills, and merge every task into one release branch."
 >
   <header class="page-intro">
-    <p class="eyebrow">Start with a preview</p>
-    <h1>
-      Your workflow.
-      <br />
-      <em>A shared foundation.</em>
-    </h1>
+    <p class="eyebrow">Local setup</p>
+    <h1>Get started</h1>
     <p class="lead">
-      Install the guidance you can inspect. Keep your personal settings and
-      choose when to update.
+      Install Way with one command, choose a single skill or add a native
+      plugin. The Quality preset and shared checkout are optional.
     </p>
   </header>
   <div class="guide-steps">
     <section>
-      <span class="row-number">01 / Build from source</span>
-      <h2>Prepare the local release.</h2>
+      <span class="row-number">01 / Project setup</span>
+      <h2>Install Way in this project</h2>
       <p>
-        Build version {readCatalog().version} from the Way repository, or download
-        its archives from GitHub Releases. To build locally,
-        install the locked dependencies and build the CLI, both plugin
-        distributions, and this website. Node 22.22.3 or newer and pnpm 10.34.3
-        are required.
+        From your project root, run this command with Node 22.23.4 or newer. You
+        get Codex and Claude Code skills plus starter instructions.
+      </p>
+      <Code variant="block" copy code="npx @santi020k/way" language="bash" />
+      <p>
+        Add <code>codex</code> or <code>claude</code> to choose one assistant.
+        Way skips existing instructions and skill folders. Review the new files,
+        restart your assistant and ask it to use way-review on your diff.
+      </p>
+      <details>
+        <summary>Install from GitHub if npm is unavailable</summary>
+        <Code
+          variant="block"
+          copy
+          language="bash"
+          code={`npx --package=https://github.com/santi020k/santi020k-way/releases/download/v${version}/santi020k-way-${version}.tgz way`}
+        />
+      </details>
+    </section>
+    <section>
+      <span class="row-number">02 / Pick a skill</span>
+      <h2>Start with one workflow</h2>
+      <p>
+        Install a single skill without adding instructions. For example, add
+        code review to Codex in <code>.agents/skills</code>. Use{' '}
+        <code>claude</code> for <code>.claude/skills</code>.
       </p>
       <Code
         variant="block"
         copy
-        code={'pnpm install --frozen-lockfile\npnpm build\npnpm way list'}
+        code="npx @santi020k/way codex way-review"
         language="bash"
       />
+      <a class="text-action" href="/skills/">
+        Browse skills <Icon name="arrow-right" />
+      </a>
+      <p>
+        Prefer to write your own rules? Download a starter file and adapt its
+        checks to your project.
+      </p>
+      <a class="text-action" download href="/downloads/AGENTS.md">
+        AGENTS.md <Icon name="arrow-down" />
+      </a>{' '}
+      <a class="text-action" download href="/downloads/CLAUDE.md">
+        CLAUDE.md <Icon name="arrow-down" />
+      </a>
     </section>
     <section>
-      <span class="row-number">02 / Add your working agreements</span>
-      <h2>Review before changing anything.</h2>
+      <span class="row-number">03 / Native plugins</span>
+      <h2>Use Way across projects</h2>
       <p>
-        The first command previews the managed instructions and local reference
-        paths. The second applies the exact preview. Existing text outside the
-        Way section is preserved; model, permission, trust, and credential
-        settings stay local.
-      </p>
-      <CodeTabs items={setup} ariaLabel="Agent setup commands" />
-      <p class="callout">
-        Already have extensive global instructions? The first install preserves
-        them. Compare overlapping guidance deliberately before removing your old
-        rules.
-      </p>
-    </section>
-    <section>
-      <span class="row-number">03 / Connect the plugin</span>
-      <h2>Bring the catalog into the conversation.</h2>
-      <p>
-        The generated packages include three skills and a self-contained,
-        read-only MCP server. Choose your agent’s local distribution; no npm
-        publication or hosted service is required.
+        Choose this alternative to the project install for skills managed by
+        your agent. The marketplace points to version {version} on GitHub.
       </p>
       <CodeTabs
         ariaLabel="Plugin installation commands"
@@ -81,42 +98,166 @@ const setup = ['codex', 'claude'].map(agent => ({
             value: 'codex',
             label: 'Codex',
             language: 'bash',
-            code: 'codex plugin marketplace add ./packages/plugin/dist/codex\ncodex plugin add santi020k-way@santi020k-way'
+            code: `codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v${version} && codex plugin add santi020k-way@santi020k-way`
           },
           {
             value: 'claude',
             label: 'Claude Code',
             language: 'bash',
-            code: 'claude --plugin-dir ./packages/plugin/dist/claude/santi020k-way\n# For persistent installation, add the generated Claude marketplace.'
+            code: `claude plugin marketplace add santi020k/santi020k-way#marketplace-v${version} && claude plugin install santi020k-way@santi020k-way`
           }
         ]}
       />
       <p>
-        Ask: “Find the design guidance for this project” or “Review this change
-        against the santi020k standards.” Your repository’s instructions and
-        explicit decisions retain their scope.
+        To remove a project install, delete only the paths reported as added.
+        Save custom edits first. To upgrade, rerun the installer after removal.
+        Manage native plugins in your assistant.
       </p>
     </section>
-    <section>
-      <span class="row-number">04 / Keep a way back</span>
-      <h2>Updates are reversible.</h2>
+    <details id="migration">
+      <summary>Upgrading from 0.2?</summary>
       <p>
-        Setup returns a backup ID. Rollback previews the restoration and refuses
-        to overwrite instructions edited since installation. Add{' '}
-        <code>--home /absolute/path</code> to test either agent in a separate
-        directory.
+        Version 0.3 retires the old setup CLI and MCP server. Back up your
+        customized instructions privately. Remove the Way MCP entry and only the
+        block created by <code>way setup</code>. Keep unrelated settings, then
+        choose the installation method that suits your project.
+      </p>
+    </details>
+    <section id="plugins">
+      <span class="row-number">04 / Plugin archives</span>
+      <h2>Install from a downloaded archive</h2>
+      <p>
+        Choose your agent’s archive from <a href={releases}>GitHub Releases</a>.
+        For v{version}, download <code>santi020k-way-codex-{version}.tgz</code>
+        or <code>santi020k-way-claude-{version}.tgz</code>. Run the matching
+        commands in the download folder with your agent’s CLI installed. Keep
+        the extracted folder in place as your local marketplace.
+      </p>
+      <CodeTabs
+        ariaLabel="Archive installation commands"
+        items={[
+          {
+            value: 'codex',
+            label: 'Codex',
+            language: 'bash',
+            code: install('codex')
+          },
+          {
+            value: 'claude',
+            label: 'Claude Code',
+            language: 'bash',
+            code: install('claude')
+          }
+        ]}
+      />
+      <p>
+        Start a new session in your project and ask “Use way-review to review my
+        changes.” The plugin includes the standards and skills. You can skip the
+        source setup below unless you want shared instructions or
+        <code>git task</code>.
+      </p>
+    </section>
+    <section id="quality">
+      <span class="row-number">05 / Optional Quality preset</span>
+      <h2>Use @santi020k/way in Quality.</h2>
+      <p>
+        Quality 5.1 includes this preset. Installing or updating the Way agent
+        package leaves it unchanged. For a new project, quote
+        the name in <code>quality.yml</code> and run{' '}
+        <code>quality config show</code> to inspect the result.
+      </p>
+      <Code
+        variant="block"
+        copy
+        code={'version: 1\nextends: "@santi020k/way"'}
+        language="yaml"
+      />
+      <p>
+        For an existing project, preview changes with{' '}
+        <code>quality config simplify --extends @santi020k/way@1</code>. The
+        original <code>santi020k@1</code> name still works.
+      </p>
+      <details>
+        <summary>Use your team’s installed preset</summary>
+        <p>
+          If your team publishes a package with a root <code>quality.yml</code>,
+          review its tasks and hooks, then install it and commit the lockfile.
+          Replace the example name below with your package name.
+        </p>
+        <Code variant="block" copy language="bash" code="pnpm add -D @team/quality-preset" />
+        <p>
+          Choose one base in your project’s <code>quality.yml</code> and run{' '}
+          <code>quality config show</code> to verify the merged settings.
+        </p>
+        <Code
+          variant="block"
+          copy
+          language="yaml"
+          code={'version: 1\nextends: "@team/quality-preset"'}
+        />
+        <p>
+          Quality reads the installed file offline. The <code>npm:</code> prefix
+          is optional for scoped packages. Use <code>npm:team-preset</code> for
+          an unscoped package. Keep deployment settings
+          in your project. A preset cannot extend another preset.
+        </p>
+      </details>
+    </section>
+    <section>
+      <span class="row-number">Optional / Zed, Antigravity and git task</span>
+      <h2>Build from a persistent checkout.</h2>
+      <p>
+        To build locally, install the locked dependencies and build both plugin
+        distributions and this website. Node 22.23.4 or newer and pnpm 10.34.3
+        are required.
       </p>
       <Code
         variant="block"
         copy
         code={
-          'pnpm way rollback codex --backup <backup-id>\npnpm way rollback codex --backup <backup-id> --apply <preview-hash>'
+          'git clone https://github.com/santi020k/santi020k-way.git\ncd santi020k-way\npnpm install --frozen-lockfile\npnpm build'
         }
         language="bash"
       />
-      <a class="text-action" href="/standards/agent-configuration/">
-        Read the configuration contract{' '}
-        <Icon name="arrow-right" aria-hidden="true" />
+    </section>
+    <section>
+      <span class="row-number">
+        Source setup / Share the working agreements
+      </span>
+      <h2>Connect your assistants.</h2>
+      <p>
+        This links the shared rules and the release-branch skill into Claude
+        Code, Codex, Zed, and Antigravity, and adds the <code>git task</code>{' '}
+        command. The files stay in your checkout, so one edit reaches every
+        tool. Models, permissions, trusted folders, and credentials are not
+        touched.
+      </p>
+      <Code variant="block" copy code="pnpm run link" language="bash" />
+      <p class="callout">
+        Already have global instructions? The script skips any file it did not
+        create and tells you which one. Compare them before you replace your
+        own.
+      </p>
+    </section>
+    <section>
+      <span class="row-number">Source setup / Work on one release branch</span>
+      <h2>Try your first task.</h2>
+      <p>
+        Each task gets its own folder from the release branch. Finishing merges
+        it back once your check passes, then removes the folder and the branch.
+        It never pushes or forces a removal. To undo the setup, run{' '}
+        <code>pnpm run link --remove</code>.
+      </p>
+      <Code
+        variant="block"
+        copy
+        code={
+          'git task start feat/short-title\ngit task finish --check "pnpm check"'
+        }
+        language="bash"
+      />
+      <a class="text-action" href="/workflow/">
+        Explore the Git workflow <Icon name="arrow-right" aria-hidden="true" />
       </a>
     </section>
   </div>
