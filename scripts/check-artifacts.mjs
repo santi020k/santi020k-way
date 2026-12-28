@@ -13,93 +13,125 @@ const pkg = JSON.parse(await readFile(join(root, 'packages/way/package.json'), '
 
 assert.equal(catalog.version, pkg.version)
 
-for (const entry of catalog.entries) {
-  assert.equal(entry.content, await readFile(join(root, entry.source), 'utf8'), `Stale source: ${entry.id}`)
+const sources = await Promise.all(
+  catalog.entries.map(entry => readFile(join(root, entry.source), 'utf8'))
+)
+
+for (const [index, entry] of catalog.entries.entries()) {
+  assert.equal(entry.content, sources[index], `Stale source: ${entry.id}`)
 
   assert.equal(entry.contentHash, createHash('sha256').update(entry.content).digest('hex'))
 
   assert.ok(!entry.content.includes('/Users/'), `Nonportable path: ${entry.id}`)
 }
 
+const readJson = async path => JSON.parse(await readFile(path, 'utf8'))
+
+const checkSkillReferences = async (plugin, skill) => {
+  const content = await readFile(join(plugin, 'skills', skill, 'SKILL.md'), 'utf8')
+  const references = [...content.matchAll(/\]\((references\/[^)]+)\)/gu)].map(match => match[1])
+
+  const referenceContents = await Promise.all(
+    references.map(reference => readFile(join(plugin, 'skills', skill, reference), 'utf8'))
+  )
+
+  for (const referenceContent of referenceContents) assert.ok(referenceContent)
+}
+
+const checkHost = async (sandbox, host) => {
+  const marketplaceDirectory = join(sandbox, host)
+  const plugin = join(sandbox, host, 'santi020k-way')
+
+  await cp(join(root, 'packages/plugin/dist', host), marketplaceDirectory, { recursive: true })
+
+  const marketplace = await readJson(join(marketplaceDirectory, host === 'claude' ? '.claude-plugin/marketplace.json' : '.agents/plugins/marketplace.json'))
+
+  assert.equal(marketplace.name, 'santi020k-way')
+
+  assert.equal(marketplace.plugins.length, 1)
+
+  const listing = marketplace.plugins[0]
+
+  assert.equal(listing.name, 'santi020k-way')
+
+  if (host === 'claude') {
+    assert.deepEqual(marketplace.owner, pkg.author)
+
+    assert.equal(marketplace.metadata.description, pkg.description)
+
+    assert.equal(listing.source, './santi020k-way')
+
+    assert.equal(listing.description, pkg.description)
+  } else {
+    assert.equal(marketplace.interface.displayName, 'The santi020k Way')
+
+    assert.deepEqual(listing.source, { source: 'local', path: './santi020k-way' })
+
+    assert.deepEqual(listing.policy, { installation: 'AVAILABLE', authentication: 'ON_INSTALL' })
+  }
+
+  const [manifest, hostManifest] = await Promise.all([
+    readJson(join(plugin, 'plugin.json')),
+    readJson(join(plugin, `.${host}-plugin/plugin.json`))
+  ])
+
+  assert.equal(manifest.version, pkg.version)
+
+  assert.equal(manifest.name, 'santi020k-way')
+
+  assert.equal(hostManifest.skills, './skills/')
+
+  if (host === 'codex') {
+    for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName', 'category']) {
+      assert.equal(typeof hostManifest.interface?.[field], 'string', `Missing Codex interface.${field}`)
+
+      assert.ok(hostManifest.interface[field].trim().length > 0)
+    }
+
+    assert.ok(hostManifest.interface.displayName.length <= 30)
+
+    assert.ok(hostManifest.interface.shortDescription.length <= 30)
+
+    assert.ok(Array.isArray(hostManifest.interface.defaultPrompt) && hostManifest.interface.defaultPrompt.length > 0)
+
+    assert.ok(hostManifest.interface.defaultPrompt.every(prompt => typeof prompt === 'string' && prompt.trim().length > 0))
+
+    assert.ok(Array.isArray(hostManifest.interface.capabilities) && hostManifest.interface.capabilities.length > 0)
+  }
+
+  const [pluginSkills, sourceSkills] = await Promise.all([
+    readdir(join(plugin, 'skills')),
+    readdir(join(root, 'skills'))
+  ])
+
+  await Promise.all(pluginSkills.map(skill => checkSkillReferences(plugin, skill)))
+
+  assert.deepEqual([...pluginSkills].sort(), [...sourceSkills].sort())
+
+  const script = 'skills/merge-into-release/scripts/git-task.mjs'
+
+  const [pluginScript, sourceScript] = await Promise.all([
+    readFile(join(plugin, script), 'utf8'),
+    readFile(join(root, script), 'utf8')
+  ])
+
+  assert.equal(pluginScript, sourceScript)
+}
+
 const sandbox = await mkdtemp(join(tmpdir(), 'way-artifacts-'))
 
 try {
-  for (const host of ['codex', 'claude']) {
-    const marketplaceDirectory = join(sandbox, host)
-    const plugin = join(sandbox, host, 'santi020k-way')
+  // Settle every host before cleanup so no copy is still writing into the sandbox.
+  const results = await Promise.allSettled(['codex', 'claude'].map(host => checkHost(sandbox, host)))
+  const failure = results.find(result => result.status === 'rejected')
 
-    await cp(join(root, 'packages/plugin/dist', host), marketplaceDirectory, { recursive: true })
+  if (failure) throw failure.reason
 
-    const marketplace = JSON.parse(await readFile(join(marketplaceDirectory, host === 'claude' ? '.claude-plugin/marketplace.json' : '.agents/plugins/marketplace.json'), 'utf8'))
+  const packageFiles = await Promise.all(
+    ['README.md', 'LICENSE'].map(path => readFile(join(root, 'packages/way', path), 'utf8'))
+  )
 
-    assert.equal(marketplace.name, 'santi020k-way')
-
-    assert.equal(marketplace.plugins.length, 1)
-
-    const listing = marketplace.plugins[0]
-
-    assert.equal(listing.name, 'santi020k-way')
-
-    if (host === 'claude') {
-      assert.deepEqual(marketplace.owner, pkg.author)
-
-      assert.equal(marketplace.metadata.description, pkg.description)
-
-      assert.equal(listing.source, './santi020k-way')
-
-      assert.equal(listing.description, pkg.description)
-    } else {
-      assert.equal(marketplace.interface.displayName, 'The santi020k Way')
-
-      assert.deepEqual(listing.source, { source: 'local', path: './santi020k-way' })
-
-      assert.deepEqual(listing.policy, { installation: 'AVAILABLE', authentication: 'ON_INSTALL' })
-    }
-
-    const manifest = JSON.parse(await readFile(join(plugin, 'plugin.json'), 'utf8'))
-
-    assert.equal(manifest.version, pkg.version)
-
-    assert.equal(manifest.name, 'santi020k-way')
-
-    const hostManifest = JSON.parse(await readFile(join(plugin, `.${host}-plugin/plugin.json`), 'utf8'))
-
-    assert.equal(hostManifest.skills, './skills/')
-
-    if (host === 'codex') {
-      for (const field of ['displayName', 'shortDescription', 'longDescription', 'developerName', 'category']) {
-        assert.equal(typeof hostManifest.interface?.[field], 'string', `Missing Codex interface.${field}`)
-
-        assert.ok(hostManifest.interface[field].trim().length > 0)
-      }
-
-      assert.ok(hostManifest.interface.displayName.length <= 30)
-
-      assert.ok(hostManifest.interface.shortDescription.length <= 30)
-
-      assert.ok(Array.isArray(hostManifest.interface.defaultPrompt) && hostManifest.interface.defaultPrompt.length > 0)
-
-      assert.ok(hostManifest.interface.defaultPrompt.every(prompt => typeof prompt === 'string' && prompt.trim().length > 0))
-
-      assert.ok(Array.isArray(hostManifest.interface.capabilities) && hostManifest.interface.capabilities.length > 0)
-    }
-
-    for (const skill of await readdir(join(plugin, 'skills'))) {
-      const content = await readFile(join(plugin, 'skills', skill, 'SKILL.md'), 'utf8')
-
-      for (const match of content.matchAll(/\]\((references\/[^)]+)\)/gu)) {
-        assert.ok(await readFile(join(plugin, 'skills', skill, match[1]), 'utf8'))
-      }
-    }
-
-    assert.deepEqual((await readdir(join(plugin, 'skills'))).sort(), (await readdir(join(root, 'skills'))).sort())
-
-    const script = 'skills/merge-into-release/scripts/git-task.mjs'
-
-    assert.equal(await readFile(join(plugin, script), 'utf8'), await readFile(join(root, script), 'utf8'))
-  }
-
-  for (const path of ['README.md', 'LICENSE']) assert.ok(await readFile(join(root, 'packages/way', path), 'utf8'))
+  for (const packageFile of packageFiles) assert.ok(packageFile)
 
   console.log('Catalog provenance and portable skills passed.')
 } finally {

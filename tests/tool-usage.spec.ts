@@ -1,13 +1,15 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+import { inSequence } from './in-sequence.js'
+
 test('tool names and aliases surface the usage guide in website search', async ({ page }) => {
   await page.goto('/standards/')
 
   const search = page.getByRole('searchbox')
   const guide = page.locator('[data-search][href="/standards/packages/"]')
 
-  for (const query of [
+  await inSequence([
     'Lumen',
     'Theme',
     'ESLint Config Basic',
@@ -21,11 +23,11 @@ test('tool names and aliases surface the usage guide in website search', async (
     'Open Graph',
     'santi-og',
     'Auth'
-  ]) {
+  ], async query => {
     await search.fill(query)
 
     await expect(guide, query).toBeVisible()
-  }
+  })
 
   await guide.focus()
 
@@ -39,7 +41,7 @@ test('tool names and aliases surface the usage guide in website search', async (
 test('tool guides have usable section links and accessible responsive content', async ({ page }, testInfo) => {
   await page.goto('/standards/packages/')
 
-  for (const [name, id] of [
+  await inSequence([
     ['Lumen', 'lumen'],
     ['Theme', 'theme'],
     ['ESLint Config Basic', 'eslint-config-basic'],
@@ -49,7 +51,7 @@ test('tool guides have usable section links and accessible responsive content', 
     ['Dep Beacon', 'dep-beacon'],
     ['OG', 'og'],
     ['Auth', 'auth']
-  ] as const) {
+  ] as const, async ([name, id]) => {
     const link = page.getByRole('link', { name, exact: true })
 
     await expect(link).toHaveAttribute('href', `#${id}`)
@@ -63,7 +65,7 @@ test('tool guides have usable section links and accessible responsive content', 
     await expect(page.getByRole('heading', { name, exact: true })).toHaveAttribute('id', id)
 
     await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport()
-  }
+  })
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 

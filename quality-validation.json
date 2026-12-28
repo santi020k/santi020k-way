@@ -43,6 +43,7 @@
         "quality.yml",
         "quality-readiness.json",
         "eslint.config.mjs",
+        "pawl.config.ts",
         ".prettierignore",
         ".prettierrc.json",
         "scripts/build-plugin.mjs",

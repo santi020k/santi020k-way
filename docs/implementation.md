@@ -67,13 +67,16 @@ are skipped. Removed branches are listed with their last commit in `.git/task-re
 
 ## Tooling decisions
 
-The workspace requires Node >=22.22.3 and pnpm 10.34.3. ESLint Config Basic and Astro presets remain
-pinned at 3.0.0. Core, TypeScript, and
-Astro lint contracts are selected explicitly, avoiding automatic activation of the deprecated
-integrations package. TypeScript 6 is the newest stable version accepted by Astro's checker.
-ESLint owns JS/TS/Astro formatting; Prettier checks documents, JSON, YAML and CSS independently.
+The workspace requires Node >=22.22.3 and pnpm 10.34.3. Pawl replaces ESLint Config Basic:
+`pawl.config.ts` extends `@santi020k/pawl-policy`, keeps ESLint as the linter, and
+`eslint.config.mjs` loads the flat config Pawl compiles. The policy's packs bring the TypeScript and
+Astro rules. TypeScript 6 is the newest stable version accepted by Astro's checker. ESLint no longer
+formats code. Prettier checks documents, JSON, YAML and CSS. The policy's style matches Prettier's
+current output.
 
 Lumen owns interactive primitives and their runtime; Theme owns brand tokens and typography.
+Lumen 7 components load their own stylesheets. The layout imports only Lumen's foundation, not
+the full-catalog compatibility stylesheet.
 Montserrat is vendored from the Theme repository with its OFL license because the installed
 Theme package does not yet include the font assets. The optional Lumen phone-input chunks are
 generated but never requested by these pages. Quality

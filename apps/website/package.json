@@ -19,14 +19,14 @@
     "preview": "astro preview --host 127.0.0.1 --port 4328"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "7.3.2",
-    "@santi020k/lumen-astro": "4.0.0",
-    "@santi020k/theme": "2.0.1",
+    "@astrojs/markdown-remark": "7.4.0",
+    "@santi020k/lumen-astro": "7.1.0",
+    "@santi020k/theme": "5.0.1",
     "@santi020k/way": "workspace:*",
-    "astro": "7.3.8"
+    "astro": "7.5.3"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.10",
+    "@astrojs/check": "0.9.12",
     "typescript": "6.0.3"
   }
 }

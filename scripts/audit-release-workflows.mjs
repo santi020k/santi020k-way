@@ -65,14 +65,13 @@ const changesetsSteps = workflow => {
     throw new Error(`Cannot audit invalid workflow YAML: ${workflow.path}`)
   }
 
-  if (!isRecord(document) || !isRecord(document.jobs)) return []
+  const jobs = isRecord(document) && isRecord(document.jobs) ? Object.values(document.jobs) : []
 
-  return Object.values(document.jobs).flatMap(job => {
-    if (!isRecord(job) || !Array.isArray(job.steps)) return []
-
-    return job.steps.filter(step => isRecord(step) &&
-      typeof step.uses === 'string' && step.uses.startsWith('changesets/action@'))
-  })
+  return jobs.flatMap(job =>
+    isRecord(job) && Array.isArray(job.steps) ?
+      job.steps.filter(step => isRecord(step) &&
+        typeof step.uses === 'string' && step.uses.startsWith('changesets/action@')) :
+      [])
 }
 
 const getChangesetsIssues = (workflows, documentedGitHubToken) => {
@@ -134,29 +133,34 @@ const directoryEntries = await readdir(projectsDirectory, {
   withFileTypes: true
 })
 
-const repositoryDirectories = []
+const candidateDirectories = directoryEntries
+  .filter(directoryEntry => directoryEntry.isDirectory())
+  .map(directoryEntry => join(projectsDirectory, directoryEntry.name))
 
-for (const directoryEntry of directoryEntries) {
-  if (!directoryEntry.isDirectory()) continue
+const gitChecks = await Promise.all(
+  candidateDirectories.map(directory => pathExists(join(directory, '.git')))
+)
 
-  const repositoryDirectory = join(projectsDirectory, directoryEntry.name)
-
-  if (await pathExists(join(repositoryDirectory, '.git'))) {
-    repositoryDirectories.push(repositoryDirectory)
-  }
-}
+const repositoryDirectories = candidateDirectories.filter((_, index) => gitChecks[index])
 
 repositoryDirectories.sort((first, second) => basename(first).localeCompare(basename(second)))
+
+const repositorySources = await Promise.all(
+  repositoryDirectories.map(async repositoryDirectory => {
+    const [workflows, documentedGitHubToken] = await Promise.all([
+      readWorkflowFiles(repositoryDirectory),
+      getDocumentedGitHubToken(repositoryDirectory)
+    ])
+
+    return { repositoryDirectory, workflows, documentedGitHubToken }
+  })
+)
 
 const auditRows = []
 let issueCount = 0
 
-for (const repositoryDirectory of repositoryDirectories) {
-  const workflows = await readWorkflowFiles(repositoryDirectory)
+for (const { repositoryDirectory, workflows, documentedGitHubToken } of repositorySources) {
   const releaseFamily = classifyReleaseFamilies(workflows)
-
-  const documentedGitHubToken =
-    await getDocumentedGitHubToken(repositoryDirectory)
 
   const issues = getChangesetsIssues(workflows, documentedGitHubToken)
 

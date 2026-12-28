@@ -69,10 +69,7 @@ if (existing.ok) {
     )
   }
 
-  const local = new Map()
-  const remote = new Map()
-
-  for (const name of expected) {
+  const loadAsset = async name => {
     const asset = release.assets.find(item => item.name === name)
 
     const response = await fetch(
@@ -84,10 +81,17 @@ if (existing.ok) {
 
     if (!response.ok) throw new Error(`Cannot download release asset ${name} (HTTP ${response.status}).`)
 
-    remote.set(name, Buffer.from(await response.arrayBuffer()))
+    const [remoteContent, localContent] = await Promise.all([
+      response.arrayBuffer(),
+      readFile(`dist/${name}`)
+    ])
 
-    local.set(name, await readFile(`dist/${name}`))
+    return { name, remoteContent: Buffer.from(remoteContent), localContent }
   }
+
+  const assets = await Promise.all(expected.map(loadAsset))
+  const local = new Map(assets.map(({ name, localContent }) => [name, localContent]))
+  const remote = new Map(assets.map(({ name, remoteContent }) => [name, remoteContent]))
 
   verifyReleaseAssets(release.assets, local, remote)
 

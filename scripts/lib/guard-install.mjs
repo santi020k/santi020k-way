@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 
 export const updateGuards = (home, root, remove) => {
   const script = join(root, 'hooks/live-command.mjs')
-  const command = 'node \'' + script.replaceAll('\'', '\'\\\'\'') + '\''
+  const command = `node '${script.replaceAll('\'', '\'\\\'\'')}'`
   const entry = { matcher: 'Bash|PowerShell|exec_command', hooks: [{ type: 'command', command }] }
 
   for (const name of ['.claude/settings.json', '.codex/hooks.json']) {
@@ -25,7 +25,7 @@ export const updateGuards = (home, root, remove) => {
 
     settings.hooks.PreToolUse = remove ? others : [...others, entry]
 
-    const updated = JSON.stringify(settings, null, 2) + '\n'
+    const updated = `${JSON.stringify(settings, null, 2)}\n`
 
     if (updated !== original) {
       mkdirSync(dirname(file), { recursive: true })

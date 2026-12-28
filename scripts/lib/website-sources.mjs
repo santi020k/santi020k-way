@@ -13,6 +13,7 @@ export const buildWebsiteSources = async (root, entries) => {
 
   await mkdir(sources, { recursive: true })
 
-  for (const entry of entries)
-    await writeFile(new URL(`${entry.id}.md`, sources), entry.content)
+  await Promise.all(
+    entries.map(entry => writeFile(new URL(`${entry.id}.md`, sources), entry.content))
+  )
 }

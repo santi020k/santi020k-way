@@ -1,9 +1,12 @@
-import { defineConfig } from '@santi020k/eslint-config-basic'
+import { eslint } from '@santi020k/pawl'
+import * as espree from 'espree'
 
-// The Node 22.22.3-compatible preset still auto-loads deprecated integrations.
-// Use its core, TypeScript and Astro contracts; run formatting independently.
-export default defineConfig({
-  detection: false,
-  frameworks: { astro: true },
-  typescript: true
-})
+// Imported JavaScript must be parsed as JavaScript even when the importer is an Astro template.
+export default [
+  ...await eslint({ root: import.meta.dirname }),
+  {
+    settings: {
+      'import-x/parsers-next': [{ extensions: ['.js', '.mjs', '.cjs'], parser: espree }]
+    }
+  }
+]

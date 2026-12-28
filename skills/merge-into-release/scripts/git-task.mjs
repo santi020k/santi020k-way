@@ -220,10 +220,10 @@ const versionOf = text => /^(?:release\/)?v?(\d+)\.(\d+)\.(\d+)$/u.exec(text)?.s
 const isReleased = branch => {
   const version = versionOf(branch)
 
-  if (!version) return false
-
-  return git(['tag', '--list']).split('\n').map(versionOf)
-    .some(tag => tag && compareVersions(tag, version) >= 0)
+  return version ?
+    git(['tag', '--list']).split('\n').map(versionOf)
+      .some(tag => tag && compareVersions(tag, version) >= 0) :
+    false
 }
 
 const openReleases = () => branches('refs/heads/release').filter(branch => !isReleased(branch))
@@ -405,9 +405,9 @@ const blockersOf = tree => {
 
   const dirty = changes(tree.folder)
 
-  if (dirty.length > 0) return [`${plural(dirty.length, 'uncommitted file')}`]
-
-  return usersOf(tree.folder)
+  return dirty.length > 0 ?
+    [`${plural(dirty.length, 'uncommitted file')}`] :
+    usersOf(tree.folder)
 }
 
 const isRecent = tree => {
@@ -607,7 +607,7 @@ const audit = () => {
 
   if (stashes.length) findings.push(`Stashes: ${stashes.length}.`)
 
-  if (refs) findings.push(`Backup or snapshot refs: ${refs.split('\n').join(', ')}.`)
+  if (refs) findings.push(`Backup or snapshot refs: ${refs.replaceAll('\n', ', ')}.`)
 
   if (existsSync(tasks)) {
     for (const entry of readdirSync(tasks)) {

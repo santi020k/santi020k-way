@@ -19,20 +19,20 @@ const fixture = t => {
   return folder
 }
 
+const guardStatus = env => spawnSync(process.execPath, [script('templates/guard-live.mjs'), 'demo/site:deploy'], { env }).status
+
 test('live operations require a hosted job or an approval for the exact action', () => {
-  const check = env => spawnSync(process.execPath, [script('templates/guard-live.mjs'), 'demo/site:deploy'], { env }).status
+  assert.equal(guardStatus({}), 1)
 
-  assert.equal(check({}), 1)
+  assert.equal(guardStatus({ CI: 'true' }), 1)
 
-  assert.equal(check({ CI: 'true' }), 1)
+  assert.equal(guardStatus({ APPROVED_LIVE_ACTION: 'demo/api:deploy' }), 1)
 
-  assert.equal(check({ APPROVED_LIVE_ACTION: 'demo/api:deploy' }), 1)
+  assert.equal(guardStatus({ APPROVED_LIVE_ACTION: 'demo/site:deploy' }), 0)
 
-  assert.equal(check({ APPROVED_LIVE_ACTION: 'demo/site:deploy' }), 0)
+  assert.equal(guardStatus({ GITHUB_ACTIONS: 'true', GITHUB_RUN_ID: '123' }), 0)
 
-  assert.equal(check({ GITHUB_ACTIONS: 'true', GITHUB_RUN_ID: '123' }), 0)
-
-  assert.equal(check({ CF_PAGES: '1' }), 0)
+  assert.equal(guardStatus({ CF_PAGES: '1' }), 0)
 })
 
 test('the command hook distinguishes direct operations from inspection and dry runs', () => {

@@ -10,68 +10,85 @@ const installer = fileURLToPath(new URL('../install-quality-hooks.mjs', import.m
 const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'))
 const required = manifest.devDependencies['@santi020k/quality']
 
-await test('hook setup handles CI, archives, missing/mismatched tools, and installation failures', async () => {
+const hookFixture = async t => {
   const root = await mkdtemp(join(tmpdir(), 'way-hooks-'))
+
+  t.after(() => rm(root, { recursive: true, force: true }))
+
   const bin = join(root, 'bin')
   const log = join(root, 'installed')
 
-  try {
-    await mkdir(bin)
+  await mkdir(bin)
 
-    const env = { ...process.env, CI: '', PATH: bin }
-    const run = (...args) => spawnSync(process.execPath, [installer, ...args], { cwd: root, env, encoding: 'utf8' })
-    const fake = async (name, body) => writeFile(join(bin, name), `#!${process.execPath}\n${body}\n`, { mode: 0o755 })
+  const env = { ...process.env, CI: '', PATH: bin }
+  const run = (...args) => spawnSync(process.execPath, [installer, ...args], { cwd: root, env, encoding: 'utf8' })
+  const fake = (name, body) => writeFile(join(bin, name), `#!${process.execPath}\n${body}\n`, { mode: 0o755 })
 
-    // CI bypasses Git and Quality altogether; archives skip only automatic setup.
-    assert.equal(spawnSync(process.execPath, [installer], { cwd: root, env: { ...env, CI: 'true' } }).status, 0)
+  return { root, log, env, run, fake }
+}
 
-    assert.equal(run('--automatic').status, 0)
+await test('hook setup handles CI, archives, and missing tools', async t => {
+  const { root, env, run, fake } = await hookFixture(t)
 
-    assert.notEqual(run().status, 0)
+  // CI bypasses Git and Quality altogether; archives skip only automatic setup.
+  assert.equal(spawnSync(process.execPath, [installer], { cwd: root, env: { ...env, CI: 'true' } }).status, 0)
+
+  assert.equal(run('--automatic').status, 0)
+
+  assert.notEqual(run().status, 0)
+
+  await fake('git', 'console.log(process.cwd())')
+
+  assert.equal(run('--automatic').status, 0)
+
+  assert.match(run().stderr, new RegExp(`Quality CLI ${required.replaceAll('.', '\\.')} is required\\. Run pnpm install --frozen-lockfile`, 'u'))
+
+  assert.equal(run().status, 1)
+})
+
+// Outdated and newer CLIs are both rejected; only the pinned version installs hooks.
+for (const mismatch of ['4.6.0', '99.0.0']) {
+  test(`hook setup rejects mismatched quality ${mismatch}`, async t => {
+    const { log, run, fake } = await hookFixture(t)
 
     await fake('git', 'console.log(process.cwd())')
 
-    assert.equal(run('--automatic').status, 0)
+    await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${mismatch}'); else writeFileSync(${JSON.stringify(log)}, 'unexpected')`)
 
-    assert.match(run().stderr, new RegExp(`Quality CLI ${required.replaceAll('.', '\\.')} is required\\. Run pnpm install --frozen-lockfile`, 'u'))
+    const automatic = run('--automatic')
 
-    assert.equal(run().status, 1)
+    assert.equal(automatic.status, 0, automatic.stderr)
 
-    // Outdated and newer CLIs are both rejected; only the pinned version installs hooks.
-    for (const mismatch of ['4.6.0', '99.0.0']) {
-      await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${mismatch}'); else writeFileSync(${JSON.stringify(log)}, 'unexpected')`)
+    assert.match(automatic.stderr, /Unsupported Quality CLI version.*pnpm install --frozen-lockfile/u)
 
-      const automatic = run('--automatic')
+    const explicit = run()
 
-      assert.equal(automatic.status, 0, automatic.stderr)
+    assert.equal(explicit.status, 1)
 
-      assert.match(automatic.stderr, /Unsupported Quality CLI version.*pnpm install --frozen-lockfile/u)
+    assert.match(explicit.stderr, /Unsupported Quality CLI version.*pnpm install --frozen-lockfile/u)
 
-      const explicit = run()
+    await assert.rejects(readFile(log), { code: 'ENOENT' }, `quality ${mismatch} must not install hooks`)
+  })
+}
 
-      assert.equal(explicit.status, 1)
+await test('hook setup installs with the pinned quality and reports installation failures', async t => {
+  const { log, run, fake } = await hookFixture(t)
 
-      assert.match(explicit.stderr, /Unsupported Quality CLI version.*pnpm install --frozen-lockfile/u)
+  await fake('git', 'console.log(process.cwd())')
 
-      await assert.rejects(readFile(log), { code: 'ENOENT' }, `quality ${mismatch} must not install hooks`)
-    }
+  await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${required}'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
 
-    await fake('quality', `import { writeFileSync } from 'node:fs'; if (process.argv[2] === '--version') console.log('quality ${required}'); else writeFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' '))`)
+  assert.equal(run().status, 0)
 
-    assert.equal(run().status, 0)
+  assert.equal(await readFile(log, 'utf8'), 'hooks install')
 
-    assert.equal(await readFile(log, 'utf8'), 'hooks install')
+  await fake('quality', `if (process.argv[2] === '--version') console.log('quality ${required}'); else process.exit(1)`)
 
-    await fake('quality', `if (process.argv[2] === '--version') console.log('quality ${required}'); else process.exit(1)`)
+  assert.notEqual(run('--automatic').status, 0, 'Hook conflicts must fail even during automatic setup')
 
-    assert.notEqual(run('--automatic').status, 0, 'Hook conflicts must fail even during automatic setup')
+  await fake('quality', 'process.exit(1)')
 
-    await fake('quality', 'process.exit(1)')
-
-    assert.notEqual(run('--automatic').status, 0, 'A broken tool must not be treated as missing')
-  } finally {
-    await rm(root, { recursive: true, force: true })
-  }
+  assert.notEqual(run('--automatic').status, 0, 'A broken tool must not be treated as missing')
 })
 
 await test('hook setup does not treat a nested source archive as its enclosing repository', async t => {

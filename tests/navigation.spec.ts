@@ -1,15 +1,24 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-test('navigation identifies nested routes and supports keyboard dismissal', async ({ page }) => {
-  await page.goto('/standards/design/')
+import { inSequence } from './in-sequence.js'
 
-  const dialog = page.getByRole('dialog', { name: 'Find your way.', includeHidden: true })
-  const opener = page.getByRole('button', { name: 'Open navigation' })
+// Native dialogs allow Tab into browser chrome, but never into the background page.
+const focusIsContainedIn = (element: Element): boolean => document.hasFocus() ? element.contains(document.activeElement) : document.activeElement === document.body
 
-  await expect(dialog).toHaveAttribute('data-ui-bound', 'true')
+test.describe('on narrow screens', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
 
-  if (await opener.isVisible()) {
+  test('navigation identifies nested routes and supports keyboard dismissal', async ({ page }) => {
+    await page.goto('/standards/design/')
+
+    const dialog = page.getByRole('dialog', { name: 'Find your way.', includeHidden: true })
+    const opener = page.getByRole('button', { name: 'Open navigation' })
+
+    await expect(dialog).toHaveAttribute('data-ui-bound', 'true')
+
+    await expect(opener).toBeVisible()
+
     await opener.focus()
 
     await page.keyboard.press('Enter')
@@ -30,22 +39,15 @@ test('navigation identifies nested routes and supports keyboard dismissal', asyn
 
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
 
-    for (let index = 0; index < 9; index++) {
+    await inSequence(Array.from({ length: 9 }, (_, index) => index), async () => {
       await page.keyboard.press('Tab')
 
-      // Native dialogs allow Tab into browser chrome, but never into the background page.
-      const focusIsContained = await dialog.evaluate(element => {
-        if (document.hasFocus()) return element.contains(document.activeElement)
-
-        return document.activeElement === document.body
-      })
-
-      expect(focusIsContained).toBe(true)
-    }
+      expect(await dialog.evaluate(focusIsContainedIn)).toBe(true)
+    })
 
     await page.keyboard.press('Escape')
 
-    await expect(dialog).not.toBeVisible()
+    await expect(dialog).toBeHidden()
 
     await expect(opener).toBeFocused()
 
@@ -60,17 +62,35 @@ test('navigation identifies nested routes and supports keyboard dismissal', asyn
     await opener.click()
 
     await dialog.getByRole('link', { name: /^Get started/ }).click()
-  } else {
+
+    await expect(page).toHaveURL('/start/')
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
+
+test.describe('on wide screens', () => {
+  test.use({ viewport: { width: 1440, height: 1000 } })
+
+  test('navigation identifies nested routes and supports keyboard dismissal', async ({ page }) => {
+    await page.goto('/standards/design/')
+
+    const dialog = page.getByRole('dialog', { name: 'Find your way.', includeHidden: true })
+
+    await expect(dialog).toHaveAttribute('data-ui-bound', 'true')
+
+    await expect(page.getByRole('button', { name: 'Open navigation' })).toBeHidden()
+
     const navigation = page.getByRole('navigation', { name: 'Main navigation', exact: true })
 
     await expect(navigation.getByRole('link', { name: 'Standards' })).toHaveAttribute('aria-current', 'page')
 
     await navigation.getByRole('link', { name: 'Get started' }).click()
-  }
 
-  await expect(page).toHaveURL('/start/')
+    await expect(page).toHaveURL('/start/')
 
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })
 
 test('mobile navigation fits narrow and short screens and releases focus on desktop', async ({ page }) => {
@@ -81,7 +101,7 @@ test('mobile navigation fits narrow and short screens and releases focus on desk
   const dialog = page.getByRole('dialog', { name: 'Find your way.', includeHidden: true })
   const opener = page.getByRole('button', { name: 'Open navigation' })
 
-  for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }, { width: 740, height: 320 }]) {
+  await inSequence([{ width: 320, height: 640 }, { width: 375, height: 667 }, { width: 740, height: 320 }], async viewport => {
     await page.setViewportSize(viewport)
 
     await opener.click()
@@ -94,11 +114,11 @@ test('mobile navigation fits narrow and short screens and releases focus on desk
 
     expect(await dialog.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
 
-    for (const link of await dialog.getByRole('link').all()) {
+    await inSequence(await dialog.getByRole('link').all(), async link => {
       const box = await link.boundingBox()
 
       expect(box?.height).toBeGreaterThanOrEqual(44)
-    }
+    })
 
     const appearance = dialog.getByRole('button', { name: 'Change navigation appearance' })
     const theme = await page.locator('html').getAttribute('data-theme')
@@ -112,13 +132,13 @@ test('mobile navigation fits narrow and short screens and releases focus on desk
     await page.keyboard.press('Escape')
 
     await expect(opener).toBeFocused()
-  }
+  })
 
   await opener.click()
 
   await page.setViewportSize({ width: 1440, height: 1000 })
 
-  await expect(dialog).not.toBeVisible()
+  await expect(dialog).toBeHidden()
 
   await expect(page.locator('header').getByRole('link', { name: 'The santi020k Way home' })).toBeFocused()
 
@@ -126,7 +146,7 @@ test('mobile navigation fits narrow and short screens and releases focus on desk
 
   await page.setViewportSize({ width: 390, height: 844 })
 
-  await expect(dialog).not.toBeVisible()
+  await expect(dialog).toBeHidden()
 
   await opener.click()
 
@@ -136,13 +156,13 @@ test('mobile navigation fits narrow and short screens and releases focus on desk
     document.documentElement.style.fontSize = '200%'
   })
 
-  for (const width of [390, 375, 320]) {
+  await inSequence([390, 375, 320], async width => {
     await page.setViewportSize({ width, height: 844 })
 
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
 
     await expect(dialog.getByRole('button', { name: 'Close navigation' })).toBeInViewport()
-  }
+  })
 
   await dialog.getByRole('button', { name: 'Close navigation' }).click()
 
@@ -157,13 +177,15 @@ test('footer destinations resolve and back to top works below a sticky header', 
   const footer = page.getByRole('contentinfo')
   const local = await footer.locator('a[href^="/"]').evaluateAll(links => links.map(link => link.getAttribute('href')).filter((href): href is string => href !== null))
 
-  for (const href of local) expect((await request.get(href)).status(), href).toBe(200)
+  await inSequence(local, async href => {
+    expect((await request.get(href)).status(), href).toBe(200)
+  })
 
-  for (const link of await footer.locator('a[target="_blank"]').all()) {
+  await inSequence(await footer.locator('a[target="_blank"]').all(), async link => {
     await expect(link).toHaveAttribute('rel', /noopener/)
 
     await expect(link).toHaveAttribute('rel', /noreferrer/)
-  }
+  })
 
   await footer.scrollIntoViewIfNeeded()
 
@@ -188,7 +210,7 @@ test.describe('without JavaScript', () => {
   test('navigation remains available', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByRole('button', { name: 'Open navigation' })).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Open navigation' })).toBeHidden()
 
     await page.getByRole('navigation', { name: 'Main navigation', exact: true }).getByRole('link', { name: 'Get started' }).click()
 

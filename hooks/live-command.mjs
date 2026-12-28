@@ -11,7 +11,7 @@ const command = event.tool_input?.command ?? event.tool_input?.cmd
 
 if ((cwd === root || cwd.startsWith(root + sep)) && typeof command === 'string') {
   const unsafe = command.split(/(?:&&|\|\||[;|\n])/u).some(part => {
-    const words = part.replace(/["']/gu, '').trim()
+    const words = part.replaceAll(/["']/gu, '').trim()
 
     if (/^(?:echo|printf|rg|grep|cat|git (?:log|show|diff))\s/u.test(words)) return false
 
@@ -26,12 +26,15 @@ if ((cwd === root || cwd.startsWith(root + sep)) && typeof command === 'string')
     return worker.test(words) || publish.test(words) || quality.test(words)
   })
 
-  if (unsafe)
-    console.log(JSON.stringify({
+  if (unsafe) {
+    const decision = JSON.stringify({
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
         permissionDecisionReason: 'Use the approved project workflow. Keep checks enabled.'
       }
-    }))
+    })
+
+    process.stdout.write(`${decision}\n`)
+  }
 }

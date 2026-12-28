@@ -29,15 +29,15 @@ const links = [
   ['.codex/AGENTS.md', instructions],
   ['.config/zed/AGENTS.md', instructions],
   ['.gemini/config/AGENTS.md', instructions],
-  ...skills.flatMap(name => hosts.map(host => [host + '/skills/' + name, path.join(root, 'skills', name)])),
-  ...reviewers.map(name => ['.claude/agents/' + name, path.join(root, 'agents', name)])
+  ...skills.flatMap(name => hosts.map(host => [`${host}/skills/${name}`, path.join(root, 'skills', name)])),
+  ...reviewers.map(name => [`.claude/agents/${name}`, path.join(root, 'agents', name)])
 ]
 
 const linkTarget = file => {
   try {
     return lstatSync(file).isSymbolicLink() ? readlinkSync(file) : ''
   } catch {
-    return undefined
+    // Nothing is linked at this path yet.
   }
 }
 

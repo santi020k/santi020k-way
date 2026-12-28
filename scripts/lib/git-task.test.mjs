@@ -293,14 +293,14 @@ describe('git task', { concurrency: 8 }, () => {
 
     await commit('shared.txt', 'mine\n', same)
 
-    const before = await ok(['rev-parse', 'release/v1.1.0'])
+    const releaseBefore = await ok(['rev-parse', 'release/v1.1.0'])
     const blocked = await git(['task', 'finish', '--check', 'true'], same)
 
     assert.equal(blocked.code, 1)
 
     assert.match(blocked.text, /Nothing landed[\s\S]*shared\.txt/u)
 
-    assert.equal(await ok(['rev-parse', 'release/v1.1.0']), before)
+    assert.equal(await ok(['rev-parse', 'release/v1.1.0']), releaseBefore)
 
     assert.equal(readFileSync(path.join(repo, 'shared.txt'), 'utf8'), 'someone is editing this\n')
 
@@ -587,15 +587,17 @@ describe('git task', { concurrency: 8 }, () => {
   test('three tasks that finish at the same moment all land, one after another', async t => {
     const { git, ok, start, commit, repo } = await setup(t)
     const names = ['a', 'b', 'c']
-    const folders = []
 
-    for (const name of names) {
+    // Tasks share one repository, so they are prepared one after another.
+    const prepare = async name => {
       const folder = await start(`feat/${name}`)
 
       await commit(`${name}.txt`, name, folder)
 
-      folders.push(folder)
+      return folder
     }
+
+    const folders = [await prepare('a'), await prepare('b'), await prepare('c')]
 
     const results = await Promise.all(folders.map(folder => git(['task', 'finish', '--check', 'true'], folder)))
 

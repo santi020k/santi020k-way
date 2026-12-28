@@ -25,7 +25,7 @@ const fixture = async (t, releaseStatus, { failOnce = false } = {}) => {
 
   await writeFile(join(root, 'packages/way/package.json'), JSON.stringify({ version: '0.1.0' }))
 
-  const fake = async (name, content) => writeFile(
+  const fake = (name, content) => writeFile(
     join(bin, name), `#!${process.execPath}\n${content}\n`, { mode: 0o755 }
   )
 

@@ -1,35 +1,45 @@
 import assert from 'node:assert/strict'
 
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { readCatalog } from '../packages/way/dist/catalog.js'
 
-for (const route of ['/', '/standards/', '/start/', '/architecture/', '/standards/design/']) {
-  test(`${route} is accessible and fits the viewport`, async ({ page }, testInfo) => {
-    const errors: string[] = []
+import { inSequence } from './in-sequence.js'
 
-    page.on('pageerror', error => errors.push(error.message))
+const expectAccessibleRoute = async (page: Page, route: string): Promise<void> => {
+  const errors: string[] = []
 
-    const response = await page.goto(route)
+  page.on('pageerror', error => errors.push(error.message))
 
-    assert.ok(response)
+  const response = await page.goto(route)
 
-    expect(response.status()).toBe(200)
+  assert.ok(response)
 
+  expect(response.status()).toBe(200)
+
+  await expect(page.locator('footer .footer-version')).toContainText(`v${readCatalog().version}`)
+
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://way.santi020k.com${route}`)
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+
+  expect(errors).toEqual([])
+}
+
+test('/ is accessible and fits the viewport', async ({ page }, testInfo) => {
+  await expectAccessibleRoute(page, '/')
+  await expect(page.locator('h1')).toHaveCount(1)
+
+  await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true })
+})
+
+for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/']) {
+  test(`${route} is accessible and fits the viewport`, async ({ page }) => {
+    await expectAccessibleRoute(page, route)
     await expect(page.locator('h1')).toHaveCount(1)
-
-    await expect(page.locator('footer .footer-version')).toContainText(`v${readCatalog().version}`)
-
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://way.santi020k.com${route}`)
-
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-
-    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
-
-    expect(errors).toEqual([])
-
-    if (route === '/') await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true })
   })
 }
 
@@ -82,7 +92,7 @@ test('all catalog entries and their local links resolve', async ({ page, request
 
   const paths = await page.locator('[data-search]').evaluateAll(entries => entries.map(entry => entry.getAttribute('href')).filter((href): href is string => href !== null))
 
-  for (const path of paths) {
+  await inSequence(paths, async path => {
     const response = await page.goto(path)
 
     assert.ok(response)
@@ -91,6 +101,8 @@ test('all catalog entries and their local links resolve', async ({ page, request
 
     const local = await page.locator('main a[href]').evaluateAll(links => links.map(link => link.getAttribute('href')).filter((href): href is string => href?.startsWith('/') === true))
 
-    for (const href of local) expect((await request.get(href)).status(), href).toBe(200)
-  }
+    await inSequence(local, async href => {
+      expect((await request.get(href)).status(), href).toBe(200)
+    })
+  })
 })
