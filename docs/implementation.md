@@ -118,6 +118,22 @@ when extracted inside another repository, and explicit setup refuses a non-root 
 invoking Quality, so an enclosing repository's hooks cannot be claimed accidentally.
 Installer tests use temporary physical directories and fake tools, never live agent homes.
 
+### Shared Quality policy
+
+`packages/way/quality/santi020k.yml` owns the first version of the shared policy. Quality
+bundles a copy as `santi020k@1` so local checks and CI can run offline. Keep that version
+stable. Ship changes to the policy under a new version and compare the bundled file with
+the corresponding Way source before release.
+
+Run `quality config simplify --extends santi020k@1` **before** editing an existing
+repository. Review the preview against the original file, including comments, then compare
+`quality config show` before and after adoption. For a new project, start with
+`version: 1` and `extends: santi020k@1`. Add `profile: recommended` separately to enable
+automatic checks. Keep project-specific build order, deployment targets and release gates
+in the repository.
+
+### Continuous integration
+
 The reusable Check workflow is the single CI validation definition, following GitHub's
 [reusable workflow contract](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 Pull requests call it directly; main pushes enter Deploy website, which requires it before the
