@@ -19,8 +19,8 @@ interface Props {
 const { title, description, noindex = false } = Astro.props
 const canonical = new URL(Astro.url.pathname, Astro.site)
 const home = `${canonical.origin}/`
-const image = new URL('/handbook.png', canonical).href
-const imageAlt = 'The santi020k Way engineering handbook for Codex and Claude Code'
+const image = new URL('/og/handbook.png', canonical).href
+const imageAlt = 'The santi020k Way — How we build. Engineering standards, agent skills and Git workflows.'
 const siteName = 'The santi020k Way'
 const pageTitle = `${title} · ${siteName}`
 const section = canonical.pathname.split('/')[1]
@@ -65,6 +65,7 @@ const schema = {
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="en_US" />
     <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={imageAlt} />
@@ -77,7 +78,18 @@ const schema = {
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <script is:inline src="/theme.js"></script>
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('way-theme')
+        let system = 'dark'
+
+        if (matchMedia('(prefers-color-scheme: light)').matches) system = 'light'
+
+        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : system
+      } catch {
+        // The default appearance remains available when storage is unavailable.
+      }
+    </script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">

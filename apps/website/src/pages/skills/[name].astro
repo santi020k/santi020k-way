@@ -1,7 +1,7 @@
 ---
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
 import { Icon } from '@santi020k/lumen-astro'
 import { readCatalog } from '@santi020k/way/catalog'
+import { getEntry, render } from 'astro:content'
 
 import SkillExample from '../../components/SkillExample.astro'
 import Base from '../../layouts/Base.astro'
@@ -13,11 +13,13 @@ export const getStaticPaths = () => skills.map(skill => ({
 }))
 
 const { title, description, source } = Astro.props
-const body = source.replace(/^---\n[\s\S]*?\n---\n/u, '').replace(/^# .+\n/mu, '')
-const processor = await createMarkdownProcessor()
-const result = await processor.render(body.replaceAll(/\]\(references\/([\w-]+)\.md\)/gu, '](/standards/$1/)'))
+const skill = await getEntry('skills', title)
+
+if (!skill) throw new Error(`Missing instructions for ${title}`)
+
+const { Content } = await render(skill)
 const related = readCatalog().entries.filter(entry =>
-  body.includes(`(references/${entry.id}.md)`) ||
+  source.includes(`(references/${entry.id}.md)`) ||
   entry.id === 'way-of-working' ||
   (entry.id === 'release' && title.includes('release')) ||
   (entry.id === 'design' && ['polish-design', 'bilingual-copy', 'ios-simulator-check'].includes(title))
@@ -40,7 +42,7 @@ const related = readCatalog().entries.filter(entry =>
       <h2>Example request</h2>
       <SkillExample name={title} />
       <h2>Instructions</h2>
-      <div set:html={result.code.replaceAll('<table>', '<table tabindex="0">')} />
+      <Content />
     </article>
   </div>
 </Base>

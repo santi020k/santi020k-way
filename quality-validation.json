@@ -44,6 +44,7 @@
         "quality-readiness.json",
         "eslint.config.mjs",
         "pawl.config.ts",
+        "tilde.toml",
         ".prettierignore",
         ".prettierrc.json",
         "scripts/build-plugin.mjs",
