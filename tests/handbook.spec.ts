@@ -7,7 +7,9 @@ import { inSequence } from './in-sequence.js'
 test('search finds skills, standards and routes with keyboard and pointer', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('button', { name: 'Search handbook' }).click()
+  const search = page.getByRole('button', { name: 'Search handbook' })
+
+  await search.click()
 
   const dialog = page.getByRole('dialog', { name: 'Search the handbook' })
   const input = dialog.getByRole('combobox')
@@ -41,6 +43,9 @@ test('search finds skills, standards and routes with keyboard and pointer', asyn
   await page.goBack()
 
   await expect(page).toHaveURL('/')
+
+  // The static fallback is a link until Lumen binds the keyboard shortcut.
+  await expect(search).toBeVisible()
 
   await page.keyboard.press('Control+k')
 
