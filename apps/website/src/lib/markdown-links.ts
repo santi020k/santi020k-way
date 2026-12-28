@@ -1,11 +1,20 @@
-import { posix } from 'node:path'
+import { posix, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { readCatalog } from '@santi020k/way/catalog'
 
 // Rewrite real Markdown links before rendering, leaving fenced examples untouched.
-export const localTemplateLinks =
-  (options: { source: string }) => (tree: unknown): void => {
-    const routes = new Map(readCatalog().entries.map(entry => [entry.source, `/standards/${entry.id}/`]))
+export const handbookMarkdown = () => {
+  const root = fileURLToPath(new URL('../../../../', import.meta.url))
+  const routes = new Map(readCatalog().entries.map(entry => [entry.source, `/standards/${entry.id}/`]))
+
+  return (tree: { children: { type: string, depth?: number }[] }, file: { path: string }): void => {
+    const documentPath = relative(root, file.path).split(sep).join('/')
+
+    // The page shell supplies the document title.
+    const first = tree.children[0]
+
+    if (first?.type === 'heading' && first.depth === 1) tree.children.shift()
 
     const visit = (node: unknown): void => {
       if (typeof node !== 'object' || node === null) return
@@ -17,7 +26,7 @@ export const localTemplateLinks =
         typeof node.url === 'string'
       ) {
         let url = node.url
-        const source = posix.normalize(posix.join(posix.dirname(options.source), url))
+        const source = posix.normalize(posix.join(posix.dirname(documentPath), url))
         const route = routes.get(source)
 
         if (route) url = route
@@ -36,3 +45,4 @@ export const localTemplateLinks =
 
     visit(tree)
   }
+}

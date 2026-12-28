@@ -39,6 +39,26 @@ The site adds background scroll locking and closes the mobile dialog when crossi
 desktop layout. Footer groups expose the main routes, design and library guides, and the owned
 Lumen and Theme sites. Keep 44px link targets, visible current-route cues, and reduced motion.
 
+## Website checks and social previews
+
+Run `pnpm check:spelling` for Tilde. Review unfamiliar words in context before adding them to
+`tilde.toml`. Scope code identifiers to the files that need them.
+
+The website runs `santi-og generate` before development and production builds. The shared layout
+uses one 1200 × 630 PNG with page-specific titles and descriptions. Change the card in
+`apps/website/og.config.mjs`. Turbo caches the image and its manifest together. Only the image
+goes into the public site. After building, run `pnpm check:website` to check the card for drift
+and run Astro Doctor. Warnings fail the check. Both checks run in `pnpm check`.
+
+Astro loads the Markdown files named by the catalog as a content collection. Its Markdown
+processor removes the Markdown title because the layout provides it, and resolves local guide links.
+The changelog uses the same processor.
+
+Site 1.1.0 can handle the Lumen phone metadata split via `@santi020k/site/astro`. Revisit it
+when the repository supports a Node minimum of 22.23.4. The current minimum is 22.22.3.
+Wrangler serves static assets without a Worker entry point. Evaluate Edge if the site adds
+request handling or bindings.
+
 ## Global configuration ownership
 
 `instructions/AGENTS.md` holds the short rules that every agent loads in every project. `pnpm run link`

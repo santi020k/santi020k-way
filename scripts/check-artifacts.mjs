@@ -26,6 +26,12 @@ for (const [index, entry] of catalog.entries.entries()) {
 }
 
 const site = join(root, 'apps/website/dist')
+const preview = await readFile(join(site, 'og/handbook.png'))
+
+assert.equal(preview.toString('hex', 0, 8), '89504e470d0a1a0a', 'Expected a PNG social preview')
+assert.equal(preview.readUInt32BE(16), 1200)
+assert.equal(preview.readUInt32BE(20), 630)
+
 const searchIndex = JSON.parse(await readFile(join(site, 'search.json'), 'utf8'))
 const skillNames = await readdir(join(root, 'skills'))
 
@@ -41,6 +47,11 @@ await Promise.all(searchIndex.map(async item => {
   const page = await readFile(join(site, route, 'index.html'), 'utf8')
 
   assert.ok(page.includes(`v${pkg.version}`), `Stale site version on ${route}`)
+
+  const image = 'https://way.santi020k.com/og/handbook.png'
+
+  assert.ok(page.includes(`property="og:image" content="${image}"`), `Missing Open Graph preview on ${route}`)
+  assert.ok(page.includes(`name="twitter:image" content="${image}"`), `Missing X preview on ${route}`)
 
   if (fragment) assert.ok(page.includes(`id="${fragment}"`), `Missing search target: ${item.href}`)
 }))

@@ -16,7 +16,9 @@
         "dist/**",
         "src/generated/**",
         "public/downloads/**",
-        "public/sources/**"
+        "public/sources/**",
+        "public/og/**",
+        ".og-cache.json"
       ]
     },
     "typecheck": {
