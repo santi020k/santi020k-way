@@ -12,12 +12,20 @@ const output = new URL('dist/', root)
 
 await mkdir(output, { recursive: true })
 
+// Always recreate both marketplaces, even after a cached build or a 0.2 checkout.
+await import('./build-plugin.mjs')
+
 const archives = []
 
 for (const host of ['codex', 'claude']) {
   const name = `santi020k-way-${host}-${pkg.version}.tgz`
 
   execFileSync('tar', ['-czf', fileURLToPath(new URL(name, output)), '-C', fileURLToPath(new URL(`packages/plugin/dist/${host}`, root)), '.'])
+
+  const entries = execFileSync('tar', ['-tzf', fileURLToPath(new URL(name, output))], { encoding: 'utf8' })
+  const retired = entries.split('\n').find(path => /(?:^|\/)\.?mcp\.json$|(?:^|\/)santi020k-way\/runtime(?:\/|$)/u.test(path))
+
+  if (retired) throw new Error(`Retired Way runtime in ${name}: ${retired}`)
 
   archives.push(name)
 }

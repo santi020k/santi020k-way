@@ -127,14 +127,14 @@ Installer tests use temporary physical directories and fake tools, never live ag
 ### Shared Quality policy
 
 `packages/way/quality/santi020k.yml` owns the first version of the shared policy. Quality
-bundles a copy as `santi020k@1` so local checks and CI can run offline. Keep that version
+5.1 bundles a copy as `@santi020k/way@1` so local checks and CI can run offline. Keep that version
 stable. Ship changes to the policy under a new version and compare the bundled file with
 the corresponding Way source before release.
 
-Run `quality config simplify --extends santi020k@1` **before** editing an existing
+Run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
 repository. Review the preview against the original file, including comments, then compare
 `quality config show` before and after adoption. For a new project, start with
-`version: 1` and `extends: santi020k@1`. Add `profile: recommended` separately to enable
+`version: 1` and `extends: "@santi020k/way"`. Quote the name in YAML. The original `santi020k@1` alias still works. Add `profile: recommended` separately to enable
 automatic checks. Keep project-specific build order, deployment targets and release gates
 in the repository.
 
