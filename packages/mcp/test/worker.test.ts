@@ -49,6 +49,18 @@ await test('stateless MCP works with the official client and independent calls',
     assert.equal(tool.annotations?.destructiveHint, false)
   }
 
+  for (const [name, field] of Object.entries({
+    search_standards: 'query',
+    repository_guidance: 'task'
+  })) {
+    const tool = tools.find(item => item.name === name)
+    const schema = z.looseObject({ type: z.literal('string') }).parse(
+      tool?.inputSchema.properties?.[field]
+    )
+
+    assert.ok(!('pattern' in schema), `${field} must not publish a pattern`)
+  }
+
   const call = async (name: string, args: Record<string, unknown>) => {
     const result = await client.callTool({ name, arguments: args })
 
@@ -96,6 +108,14 @@ await test('stateless MCP works with the official client and independent calls',
     client.callTool({
       name: 'search_standards',
       arguments: { query: 'tests', limit: 200 }
+    }),
+    client.callTool({
+      name: 'search_standards',
+      arguments: { query: 'tests <script>' }
+    }),
+    client.callTool({
+      name: 'repository_guidance',
+      arguments: { task: 'design {change}', kind: 'website' }
     }),
     client.callTool({
       name: 'repository_guidance',
