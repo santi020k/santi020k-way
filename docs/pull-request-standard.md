@@ -14,8 +14,11 @@ automation can understand intent.
   scope is valid for repository-wide work.
 - Ignore Changesets release pull requests carrying the `autorelease: pending` label.
 
-The workflow uses `pull_request_target` so it can validate titles from forked pull requests. It must
-remain metadata-only: never add checkout, cache, build, or execution steps to this workflow.
+The workflow uses `pull_request` with a read-only token (`pull-requests: read`). It doesn't use
+`pull_request_target`, so pull requests from forks get no secrets and no write access. A
+maintainer may need to approve workflow runs for first-time fork contributors before the check
+appears. The workflow must stay metadata-only: it reads the pull request title and labels, so never
+add checkout, cache, build, or execution steps to it.
 
 ## Install or update
 
