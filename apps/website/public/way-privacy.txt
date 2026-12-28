@@ -1,0 +1,7 @@
+Santi020k Way — MCP privacy
+
+The service processes public search terms, standard IDs, pagination options, and generic project kinds and tasks to return handbook guidance. It has no repository connection. Do not send private code, paths, credentials or personal information.
+
+The Worker does not save tool inputs or results, create user profiles, sell data or use queries for advertising. Cloudflare handles network requests and uses the client IP for short-term rate limiting. Infrastructure providers may process technical request metadata for operations and security. Your AI client handles conversations under its own privacy policy.
+
+For questions, contact the maintainer through https://github.com/santi020k/santi020k-way/issues without posting sensitive data.

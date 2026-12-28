@@ -1,0 +1,9 @@
+Santi020k Way — service terms
+
+Way provides free, read-only access to the public engineering handbook. Use general engineering topics and respect the service rate limits. Keep confidential information out of requests. Check recommendations against your own project requirements before using them. Availability and guidance may change.
+
+The handbook and plugin are provided under the MIT License, including its warranty disclaimer.
+https://github.com/santi020k/santi020k-way/blob/main/LICENSE
+
+Support
+https://github.com/santi020k/santi020k-way/issues
