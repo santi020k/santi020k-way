@@ -1,0 +1,109 @@
+---
+import { Button, Icon } from '@santi020k/lumen-astro'
+
+interface Props {
+  name: string
+}
+
+const { name } = Astro.props
+
+const examples = new Map([
+  [
+    'bilingual-copy',
+    'check our English and Spanish signup forms for missing labels and inconsistent tone.'
+  ],
+  [
+    'check-the-app',
+    'test search on desktop and mobile, including an empty result and clearing the query.'
+  ],
+  [
+    'cloudflare-worker-d1',
+    'check the new migration against local fixtures and keep production untouched.'
+  ],
+  [
+    'continue-work',
+    'resume the settings redesign and list what still needs verification.'
+  ],
+  [
+    'ios-simulator-check',
+    'check the welcome screen on a small iPhone with large text.'
+  ],
+  [
+    'mac-app-build',
+    'build the app locally and check its first launch using a clean test profile.'
+  ],
+  [
+    'merge-into-release',
+    'inspect the open tasks and report which are ready to integrate. Leave all branches in place.'
+  ],
+  [
+    'polish-design',
+    'compare the dashboard before and after the navigation change at phone and desktop widths.'
+  ],
+  [
+    'release-project',
+    'check what is missing for the next release without publishing anything.'
+  ],
+  [
+    'store-release',
+    'compare the local version and bundle identifiers with the store checklist. Do not submit.'
+  ],
+  [
+    'way-build',
+    'add a keyboard-accessible filter to the library with the existing components.'
+  ],
+  [
+    'way-release',
+    'review our release checklist for missing validation and rollback steps.'
+  ],
+  [
+    'way-review',
+    'review this diff for regressions and missing tests. Include file references.'
+  ],
+  [
+    'work-across-projects',
+    'inventory the projects using Lumen and list their installed versions.'
+  ]
+])
+---
+
+<p>
+  Use {name} to {examples.get(name) ?? 'walk me through this task.'}
+</p>
+<Button variant="outline" liquid data-copy-example hidden>
+  <Icon living="copy" />
+  <span role="status">Copy example</span>
+</Button>
+<style>
+  p {
+    margin-block: 0.5rem 1rem;
+  }
+  [data-copy-example] {
+    margin-right: 1rem;
+  }
+</style>
+<script>
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  '[data-copy-example]'
+)) {
+  const example = button.previousElementSibling?.textContent
+  const icon = button.querySelector('.ui-icon')
+  const status = button.querySelector('[role=status]')
+
+  if (!example || !icon || !status || !navigator.clipboard) continue
+
+  button.hidden = false
+
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(example)
+
+      icon.setAttribute('data-ui-living-state', 'copied')
+
+      status.textContent = 'Copied'
+    } catch {
+      status.textContent = 'Select and copy the example'
+    }
+  })
+}
+</script>

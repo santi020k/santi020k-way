@@ -1,5 +1,5 @@
 ---
-import { Button, ButtonLink, Dialog, Icon, ThemeToggle } from '@santi020k/lumen-astro'
+import { Button, Dialog, Icon, SearchDialogTrigger, ThemeToggle } from '@santi020k/lumen-astro'
 
 import { isCurrentRoute, navigation } from '../lib/navigation'
 
@@ -12,19 +12,16 @@ const active = Astro.url.pathname
   <div class="header-inner shell">
     <Wordmark />
     <nav class="desktop-navigation" aria-label="Main navigation">
-      {navigation.filter(link => link.href !== '/').map(link => (
-        link.href === '/start/' ?
-          (
-            <ButtonLink href={link.href} variant="unstyled" class="header-start" aria-current={isCurrentRoute(active, link.href) ? 'page' : undefined}>
-              {link.label}<Icon name="arrow-up-right" aria-hidden="true" />
-            </ButtonLink>
-          ) :
-          <a href={link.href} aria-current={isCurrentRoute(active, link.href) ? 'page' : undefined}>{link.label}</a>
+      {navigation.slice(1, 6).map(link => (
+        <a href={link.href} aria-current={isCurrentRoute(active, link.href) ? 'page' : undefined}>{link.label}</a>
       ))}
     </nav>
     <div class="header-utilities">
+      <SearchDialogTrigger target="handbook-search" fallbackHref="/standards/#standards-search" aria-label="Search handbook">
+        <Icon name="search" /><span>Search</span>
+      </SearchDialogTrigger>
       <ThemeToggle storageKey="way-theme" aria-label="Toggle color theme" />
-      <Button class="menu-trigger" variant="outline" data-ui-dialog-trigger="way-navigation" aria-controls="way-navigation" aria-label="Open navigation">
+      <Button liquid class="menu-trigger" variant="outline" data-ui-dialog-trigger="way-navigation" aria-controls="way-navigation" aria-label="Open navigation">
         <span>Menu</span><Icon name="menu" aria-hidden="true" />
       </Button>
     </div>
@@ -62,7 +59,7 @@ const active = Astro.url.pathname
 
 <script>
   const dialog = document.querySelector('#way-navigation')
-  const desktop = window.matchMedia('(min-width: 761px)')
+  const desktop = window.matchMedia('(min-width: 1025px)')
 
   // Lumen owns opening, dismissal, and focus return; the site owns its breakpoint.
   desktop.addEventListener('change', ({ matches }) => {

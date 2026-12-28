@@ -22,7 +22,12 @@ Santiago-owned projects—available to Codex, Claude Code, and people from the s
 Read the guides at [way.santi020k.com](https://way.santi020k.com), explore the
 [public source](https://github.com/santi020k/santi020k-way), or download the agent plugins
 from [GitHub Releases](https://github.com/santi020k/santi020k-way/releases).
-Publication and deployment follow the [release plan](docs/release-v0.2.0.md).
+Publication and deployment follow the [release plan](docs/release-v0.3.0.md).
+
+Search the handbook with Cmd or Ctrl + K. Browse the [skills](https://way.santi020k.com/skills/),
+[ecosystem](https://way.santi020k.com/ecosystem/), [Git workflow](https://way.santi020k.com/workflow/)
+and [changelog](https://way.santi020k.com/changelog/). Upgrading from 0.2? Read the
+[migration steps](docs/release-v0.3.0.md#migrate-from-02) before removing the old CLI or MCP integration.
 
 ## Understand the way of working
 
@@ -59,7 +64,7 @@ skip automatic setup. Resolve any conflicts with existing hook managers before i
 On pull requests, [Check](docs/implementation.md#incremental-checks) can reuse a recent browser pass
 when its inputs are unchanged. Release publication and automatic website deployment from `main`
 always require full validation. Production deployment uses the protected `production`
-environment and Infisical OIDC; see the [release plan](docs/release-v0.2.0.md) for setup and recovery.
+environment and Infisical OIDC; see the [release plan](docs/release-v0.3.0.md) for setup and recovery.
 
 ## Add it to your agent
 

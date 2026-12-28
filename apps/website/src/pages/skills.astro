@@ -1,0 +1,105 @@
+---
+import { Icon, Input } from '@santi020k/lumen-astro'
+
+import SkillExample from '../components/SkillExample.astro'
+import Base from '../layouts/Base.astro'
+import { skills } from '../lib/handbook'
+---
+
+<Base
+  title="Skills"
+  description="Choose a workflow for your coding assistant and read its instructions."
+>
+  <header class="page-intro">
+    <p class="eyebrow">Agent toolkit / {skills.length} workflows</p>
+    <h1>Skills</h1>
+    <p class="lead">
+      A skill gives your assistant steps for a recurring task.{' '}
+      <a href="/start/">Link the skills</a>, then mention one by name in your
+      request.
+    </p>
+  </header>
+  <section class="catalog-section" aria-label="Explore skills">
+    <div class="search-field">
+      <label for="skill-filter">Find a skill</label>
+      <Input
+        type="search"
+        id="skill-filter"
+        placeholder="Try release, iOS or design…"
+      />
+      <p role="status" id="skill-count">
+        {skills.length} skills
+      </p>
+    </div>
+    <div class="catalog-grid">
+      {skills.map(skill => (
+        <section id={skill.title} class="catalog-entry" data-skill>
+          <h2>{skill.title}</h2>
+          <p>{skill.description}</p>
+          <details>
+            <summary>How to use it</summary>
+            <SkillExample name={skill.title} />
+            <a
+              class="text-action"
+              href={`/skills/${skill.title}.txt`}
+            >
+              Read instructions <Icon name="arrow-up-right" />
+            </a>
+          </details>
+        </section>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .lead a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .catalog-entry:target {
+    border-top: 2px solid var(--site-accent);
+  }
+  .catalog-entry h2 {
+    font-family: ui-monospace, monospace;
+    font-size: 1.12rem;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--site-accent);
+    padding: 0.5rem 0;
+  }
+  details {
+    font-size: 0.93rem;
+  }
+</style>
+<script>
+  const filter = document.querySelector<HTMLInputElement>('#skill-filter')
+  const count = document.querySelector('#skill-count')
+  const items = [...document.querySelectorAll<HTMLElement>('[data-skill]')]
+
+  const updateSkills = () => {
+    const query = filter?.value.trim().toLowerCase() ?? ''
+
+    for (const item of items)
+      item.hidden =
+        !item.querySelector('p')?.textContent.toLowerCase().includes(query) &&
+        !item.id.includes(query)
+
+    const total = items.filter(item => !item.hidden).length
+
+    if (count)
+      count.textContent = total ?
+        `${total} ${total === 1 ? 'skill' : 'skills'}` :
+        'No matching skills. Try another term.'
+  }
+
+  filter?.addEventListener('input', updateSkills)
+
+  window.addEventListener('hashchange', () => {
+    if (filter) filter.value = ''
+
+    updateSkills()
+
+    document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  })
+</script>

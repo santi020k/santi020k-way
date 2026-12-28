@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 
 import { readCatalog } from '../packages/way/dist/catalog.js'
 
-for (const route of ['/', '/standards/', '/start/', '/architecture/', '/standards/design/']) {
+for (const route of ['/', '/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/ecosystem/', '/workflow/', '/changelog/']) {
   test(`${route} is accessible and fits the viewport`, async ({ page }, testInfo) => {
     const errors: string[] = []
 

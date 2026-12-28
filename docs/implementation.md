@@ -73,7 +73,13 @@ Astro lint contracts are selected explicitly, avoiding automatic activation of t
 integrations package. TypeScript 6 is the newest stable version accepted by Astro's checker.
 ESLint owns JS/TS/Astro formatting; Prettier checks documents, JSON, YAML and CSS independently.
 
-Lumen owns interactive primitives and their runtime; Theme owns brand tokens and typography.
+Lumen Astro 7.1 owns interactive primitives, the Dots color schemes and Geist typography.
+Theme supplies the shell defaults and wordmark type through a lower cascade layer so the
+two palettes do not compete. The skill list reads repository SKILL.md metadata at build time.
+The changelog renders packages/way/CHANGELOG.md. The search dialog loads the generated
+/search.json only on demand. The Git example never executes commands.
+Changesets versions the private catalog with privatePackages.version enabled. Tagging
+stays with the GitHub release workflow.
 Montserrat is vendored from the Theme repository with its OFL license because the installed
 Theme package does not yet include the font assets. The optional Lumen phone-input chunks are
 generated but never requested by these pages. Quality

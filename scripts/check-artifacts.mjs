@@ -21,6 +21,24 @@ for (const entry of catalog.entries) {
   assert.ok(!entry.content.includes('/Users/'), `Nonportable path: ${entry.id}`)
 }
 
+const site = join(root, 'apps/website/dist')
+const index = JSON.parse(await readFile(join(site, 'search.json'), 'utf8'))
+const skillNames = await readdir(join(root, 'skills'))
+
+assert.deepEqual(index.filter(item => item.meta === 'Skill').map(item => item.title).sort(), skillNames.sort())
+
+for (const name of skillNames)
+  assert.equal(await readFile(join(site, 'skills', `${name}.txt`), 'utf8'), await readFile(join(root, 'skills', name, 'SKILL.md'), 'utf8'))
+
+for (const item of index) {
+  const [route, fragment] = item.href.split('#')
+  const page = await readFile(join(site, route, 'index.html'), 'utf8')
+
+  assert.ok(page.includes(`v${pkg.version}`), `Stale site version on ${route}`)
+
+  if (fragment) assert.ok(page.includes(`id="${fragment}"`), `Missing search target: ${item.href}`)
+}
+
 const sandbox = await mkdtemp(join(tmpdir(), 'way-artifacts-'))
 
 try {

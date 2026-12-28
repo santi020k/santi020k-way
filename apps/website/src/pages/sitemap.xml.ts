@@ -1,11 +1,10 @@
 import { readCatalog } from '@santi020k/way/catalog'
 
+import { navigation } from '../lib/navigation'
+
 export const GET = (): Response => {
   const paths = [
-    '/',
-    '/start/',
-    '/standards/',
-    '/architecture/',
+    ...navigation.map(link => link.href),
     ...readCatalog().entries.map(entry => `/standards/${entry.id}/`)
   ]
 

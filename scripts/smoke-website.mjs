@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 const origin = 'https://way.santi020k.com'
 
-for (const path of ['/', '/standards/', '/start/', '/sitemap.xml']) {
+for (const path of ['/', '/standards/', '/start/', '/architecture/', '/skills/', '/workflow/', '/ecosystem/', '/changelog/', '/sitemap.xml']) {
   const response = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(15000) })
 
   assert.equal(response.status, 200, `Public route failed: ${path}`)
