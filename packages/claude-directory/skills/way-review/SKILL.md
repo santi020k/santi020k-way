@@ -5,81 +5,66 @@ description: Review a diff, branch, architecture proposal, or repository for cor
 
 # Review with evidence
 
-Find real problems, prove them, and propose concrete fixes. A review does not authorize edits, messages, publication, or production changes.
+Find real problems, prove them, and propose concrete fixes. A review grants no permission to edit code, send messages, publish, or change production.
 
 ## 1. Establish scope
 
-- Read the project's own instructions and documented exceptions first; they override general preferences.
-- Identify exactly what is under review: a diff against a base branch, a set of files, or a written proposal.
-- Read the changed code together with its callers, tests, and types, not the diff lines alone.
-
-To inspect a branch locally without changing anything:
-
-```bash
-git diff --stat main...HEAD
-git diff main...HEAD
-git log --oneline main..HEAD
-```
+- Read the project's own guidance and documented exceptions first. They take priority over general preferences.
+- Identify exactly what is under review. It may be a diff against a base branch, a set of files, or a written proposal.
+- Read the changed code together with its callers, tests, and types.
+- Inspect history and differences in read-only ways that leave the working tree as it was.
 
 ## 2. Check what matters
 
-Correctness and regressions:
+### Correctness and regressions
 
-- Does the change do what it claims, including failure, empty, and boundary cases?
-- Are all callers and consumers updated when a contract changed?
+- The change does what it claims, including failure, empty, and boundary cases.
+- Every caller and consumer is updated when a contract changes.
 
-Compatibility:
+### Compatibility
 
-- Stable released contracts such as exports, CLI flags, config, URLs, events, and stored formats stay backward compatible by default.
-- Pre-1.0 or explicitly experimental contracts may break, but the break must be deliberate, applied to every consumer, and documented with migration notes.
+- Stable released contracts stay backward compatible by default. These include exports, command flags, configuration options, links, events, and stored formats.
+- Pre-1.0 or explicitly experimental contracts may break when the break is deliberate, applied to every consumer, and documented with migration notes.
 
-Quality:
+### Quality
 
-- No new any, unsafe casts, non-null assertions, or suppressions hiding diagnostics.
-- Lint gates fail on a single warning; quiet flags must not hide output.
+- No new escape-hatch types, unsafe casts, forced non-null claims, or suppressions that hide diagnostics.
+- Lint gates fail on a single warning, and no quiet mode hides output.
 - Tests assert behavior and cover the changed paths and the regression.
 
-Security and data safety:
+### Security and data safety
 
 - Untrusted input is validated at the boundary.
-- Secrets, tokens, authorization headers, and personal data never reach code, logs, fixtures, or screenshots.
-- Destructive or irreversible data changes have a verified recovery path and are separated from application rollout when mixed versions can run.
+- Secrets, access credentials, and personal data stay out of code, logs, fixtures, and screenshots.
+- Destructive or irreversible data changes have a verified recovery path. They ship separately from application rollout whenever mixed versions can run.
 
-Design and architecture:
+### Design and architecture
 
-- The change reuses existing patterns and components instead of adding a parallel abstraction.
+- The change reuses existing patterns and components and avoids parallel abstractions.
 - For visual changes, inspect the rendered result when available, including keyboard access, themes, and reduced motion.
 
 ## 3. Write findings
 
-Each finding states evidence, impact, and a fix. Separate required fixes from preferences and from accepted project exceptions. Do not invent findings to fill a checklist, and do not recommend unrelated migrations.
+Each finding states evidence, impact, and a fix. Group required fixes, preferences, and accepted project exceptions separately. Report only problems you can support, and keep recommendations within the scope of the change.
 
-```text
-[Required] src/api/users.ts:42 — Unvalidated request body
-Evidence: req.body is passed to db.insert without parsing; the schema in src/schema.ts is unused here.
-Impact: Malformed or oversized input reaches the database; the email field can be missing.
-Fix: Parse with the existing UserSchema before insert and return 400 on failure; add a test for a missing email.
+Example of a required finding about an unvalidated request body in the users API handler.
 
-[Preference] src/ui/Card.tsx:10 — Duplicate spacing values
-Evidence: Hardcoded 16px padding while the theme exposes a spacing token.
-Fix: Use the spacing token. Not blocking.
-```
+- **Evidence.** The handler passes the request body straight to the database insert. The existing user schema goes unused here.
+- **Impact.** Malformed or oversized input reaches the database, and the email field can be missing.
+- **Fix.** Parse the body with the existing user schema before the insert and return a client error on failure. Add a test for a missing email.
 
-End with a short verdict:
+Example of a preference about duplicate spacing values in a card component.
 
-```text
-Verdict: Not ready — 1 required finding, 1 preference.
-Evidence used: diff main...HEAD (4 files), local test run passed (local evidence only).
-Not verified: CI status, deployed behavior.
-```
+- **Evidence.** The padding is hardcoded while the theme exposes a spacing token.
+- **Fix.** Use the spacing token. This is not blocking.
+
+End with a short verdict. State readiness and the count of findings by group. Name the evidence used, such as the number of files in the diff and any local test run. List what remains unverified, such as continuous integration status and deployed behavior.
 
 ## 4. Re-review revisions
 
-When the author updates the change, give every earlier finding an explicit disposition:
+When the author updates the change, give every earlier finding an explicit disposition.
 
-```text
-1. Unvalidated request body — Fixed in a3f9c21; test added and passing.
-2. Duplicate spacing values — Declined by author: design tokens are not adopted in this package yet (documented exception).
-```
+1. Unvalidated request body. Fixed in the latest revision, with a new passing test.
+2. Duplicate spacing values. Declined by the author because this package has not adopted design tokens yet. This is a documented exception.
 
-Verify each fix against the current revision before marking it resolved. A passing local check is local evidence only; it does not prove CI or production behavior.
+Verify each fix against the current revision before marking it resolved. A passing local check is local evidence only. Continuous integration and production behavior need their own confirmation.

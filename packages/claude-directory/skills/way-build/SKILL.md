@@ -5,103 +5,58 @@ description: Implement a feature or fix inside an existing repository with focus
 
 # Build with evidence
 
-Implement exactly what was requested, using the repository's existing architecture, and prove it with the repository's own checks.
+Implement exactly what was requested within the existing architecture. Prove the result with the checks the repository already defines.
 
 ## 1. Read the project first
 
-Before editing, inspect:
+Before editing, review these sources.
 
-- project instructions such as AGENTS.md, CLAUDE.md, CONTRIBUTING.md, and the README;
-- the package manifest, lockfile, and declared runtime version;
-- the code nearest to the change and its existing tests;
-- the working tree status, so unrelated changes stay untouched.
+- The project's own contributor guidance and its readme.
+- The declared runtime version, dependency list, and the tooling the project already uses.
+- The code nearest to the change and its existing tests.
+- The current state of the working tree, so unrelated changes stay untouched.
 
-Use the declared package manager. Never switch from one package manager to another, and never add a dependency when existing code or an installed package already covers the need. Verify any new dependency's current version and migration notes before adding it.
+Keep the project's existing tooling. Reuse existing code or a current dependency whenever it already covers the need. Before adding a new dependency, confirm its current version and read its migration notes.
 
 ## 2. Plan the smallest sound change
 
-- Solve the root cause; avoid speculative abstractions and unrelated refactors.
-- Keep business rules in the consuming application, not in shared libraries.
-- When a public contract changes, update its types, schemas, tests, docs, and every in-repository consumer in the same change.
+- Fix the root cause. Skip speculative abstractions and unrelated refactors.
+- Keep business rules in the consuming application. Shared libraries stay generic.
+- When a public contract changes, update its types, schemas, tests, docs, and every consumer in the repository in the same change.
 - Ask before material changes to architecture, behavior, security, cost, data, or external state. Decide routine, reversible choices from evidence.
 
 ## 3. Implement with strict types
 
-- Use precise domain types. Treat genuinely unknown input as unknown and narrow it with validation or type guards.
-- Do not add any, unsafe casts, non-null assertions, ts-ignore, ts-expect-error, eslint-disable, wider ignore patterns, or lowered rule severity to make a check pass.
-- A narrow suppression is acceptable only when the root cause cannot be fixed safely; explain why in a comment and leave a tracking reference.
-- Handle errors at boundaries with useful context. Never log secrets, tokens, or sensitive personal data.
+- Use precise domain types. Treat genuinely unknown input as unknown and narrow it through validation or type guards.
+- Leave checks at full strength. Escape-hatch types, unsafe casts, forced non-null claims, inline suppression comments, wider ignore patterns, and lowered rule severity all hide real problems.
+- A narrow suppression is acceptable only when the root cause cannot be fixed safely. Explain the reason next to it and leave a tracking reference.
+- Handle errors at boundaries with useful context. Keep secrets and sensitive personal data out of logs and error messages.
 
-Example of narrowing unknown input instead of casting:
-
-```ts
-type User = { id: string; email: string }
-
-const isUser = (value: unknown): value is User =>
-  typeof value === 'object' &&
-  value !== null &&
-  'id' in value &&
-  typeof value.id === 'string' &&
-  'email' in value &&
-  typeof value.email === 'string'
-
-export const parseUser = (payload: unknown): User => {
-  if (!isUser(payload))
-    throw new Error('Invalid user payload: expected id and email strings')
-  return payload
-}
-```
+Example. A user payload arrives from a request as unknown data. Write a type guard that confirms an identifier and an email are both present as text. The parser returns the typed user when the guard passes and throws a clear error naming the missing fields when it fails. No cast is needed anywhere.
 
 ## 4. Test behavior
 
-Add the narrowest useful tests while implementing: the successful path, relevant failures, boundaries, and the regression being fixed. Prefer tests of observable behavior over implementation details.
+Add the narrowest useful tests while implementing. Cover the successful path, relevant failures, boundaries, and the regression being fixed. Assert observable behavior over internal details.
 
-```ts
-import { describe, expect, it } from 'vitest'
-import { parseUser } from './parse-user'
-
-describe('parseUser', () => {
-  it('accepts a valid payload', () => {
-    expect(parseUser({ id: 'u1', email: 'a@example.test' })).toEqual({
-      id: 'u1',
-      email: 'a@example.test'
-    })
-  })
-
-  it('rejects a payload without an email', () => {
-    expect(() => parseUser({ id: 'u1' })).toThrow('Invalid user payload')
-  })
-})
-```
-
-Use the test runner the repository already has; the example above assumes Vitest.
+Example. For the payload parser above, one test confirms a complete payload comes back unchanged. A second test confirms a payload without an email is rejected with the invalid payload error. Write both with the test runner the repository already uses.
 
 ## 5. Verify with the repository's gates
 
-Use the script names from the manifest and instructions. A typical loop, from narrow to broad:
+Use the check names the project defines. Run them from narrow to broad, starting with lint and type checking, then focused tests for the changed area, then the full repository gate.
 
-```bash
-pnpm run lint -- --max-warnings=0
-pnpm run typecheck
-pnpm run test -- parse-user
-pnpm run check
-```
+Every check must finish successfully. Lint must report zero warnings and the type checker zero diagnostics. A single warning is unfinished work. Fix it at the source and rerun.
 
-Expected result: every command exits with status 0, lint reports zero warnings, and the type checker reports zero diagnostics. One warning is unfinished work; fix it at the source and rerun.
-
-For UI changes, also check the rendered result at desktop and phone widths, keyboard navigation, supported themes, and reduced motion. Reuse the project's existing components and design tokens rather than creating a second design system.
+For UI changes, also inspect the rendered result at desktop and phone widths, with keyboard navigation, in every supported theme, and with reduced motion. Reuse the project's existing components and design tokens.
 
 ## 6. Report
 
-Summarize in this shape:
+Close with a short report covering these points.
 
-```text
-Outcome: Added payload validation to parseUser; invalid input now fails with a clear error.
-Files: src/parse-user.ts, src/parse-user.test.ts
-Checks run: lint (0 warnings), typecheck (0 errors), tests (2 passed), check (passed)
-Not verified: production behavior; nothing was pushed or deployed.
-```
+- **Outcome.** Added payload validation to the user parser. Invalid input now fails with a clear error.
+- **Files.** The parser module and its test file.
+- **Checks run.** Lint with zero warnings, type checking with zero errors, two passing tests, and a passing full gate.
+- **Not verified.** Production behavior. Nothing was pushed or deployed.
 
-Never claim a check passed unless it ran. If a check cannot run, report the exact command and error, and say whether the failure is caused by the change or is unrelated.
+Claim a check passed only when it actually ran. When a check cannot run, name the check, quote the error, and say whether the change caused it.
 
-This skill authorizes local edits only. Pushing, opening pull requests, deploying, publishing, and sending messages require explicit permission from the user.
+This skill covers local edits only. Pushing, opening pull requests, deploying, publishing, and sending messages each need explicit permission from the user.
