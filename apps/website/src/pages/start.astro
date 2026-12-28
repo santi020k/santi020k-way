@@ -161,10 +161,10 @@ const install = (host: 'codex' | 'claude') => {
       <span class="row-number">05 / Optional Quality preset</span>
       <h2>Use @santi020k/way in Quality.</h2>
       <p>
-        Quality 5.1 bundles the preset for offline use. For a new project, quote
+        Quality 5.1 includes this preset. Installing or updating the Way agent
+        package leaves it unchanged. For a new project, quote
         the name in <code>quality.yml</code> and run{' '}
-        <code>quality config show</code>
-        to inspect the result.
+        <code>quality config show</code> to inspect the result.
       </p>
       <Code
         variant="block"
@@ -173,10 +173,33 @@ const install = (host: 'codex' | 'claude') => {
         language="yaml"
       />
       <p>
-        For an existing project, preview changes with
+        For an existing project, preview changes with{' '}
         <code>quality config simplify --extends @santi020k/way@1</code>. The
         original <code>santi020k@1</code> name still works.
       </p>
+      <details>
+        <summary>Use your team’s installed preset</summary>
+        <p>
+          If your team publishes a package with a root <code>quality.yml</code>,
+          review its tasks and hooks, then install it and commit the lockfile.
+          Replace the example name below with your package name.
+        </p>
+        <Code variant="block" copy language="bash" code="pnpm add -D @team/quality-preset" />
+        <p>
+          Choose one base in your project’s <code>quality.yml</code> and run{' '}
+          <code>quality config show</code> to verify the merged settings.
+        </p>
+        <Code
+          variant="block"
+          copy
+          language="yaml"
+          code={'version: 1\nextends: "npm:@team/quality-preset"'}
+        />
+        <p>
+          Quality reads the installed file offline. Keep deployment settings
+          in your project. A preset cannot extend another preset.
+        </p>
+      </details>
     </section>
     <section>
       <span class="row-number">Optional / Zed, Antigravity and git task</span>
