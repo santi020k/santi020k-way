@@ -171,6 +171,34 @@ test('mobile navigation fits narrow and short screens and releases focus on desk
   expect(await footer.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
 })
 
+test('footer links use the available width and retain touch targets', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+
+  const footer = page.getByRole('contentinfo')
+
+  await inSequence([320, 390, 640, 768, 1024, 1440], async width => {
+    await page.setViewportSize({ width, height: 900 })
+
+    const dimensions = await footer.evaluate(element => {
+      const links = [...element.querySelectorAll('a')]
+      const last = element.querySelector('nav:last-of-type')
+
+      if (!last?.parentElement) throw new Error('Missing footer navigation')
+
+      return {
+        fits: element.scrollWidth <= element.clientWidth,
+        smallest: Math.min(...links.map(link => link.getBoundingClientRect().height)),
+        fillsRow: last.getBoundingClientRect().right === last.parentElement.getBoundingClientRect().right
+      }
+    })
+
+    expect(dimensions.fits, String(width)).toBe(true)
+    expect(dimensions.smallest, String(width)).toBeGreaterThanOrEqual(44)
+    expect(dimensions.fillsRow, String(width)).toBe(true)
+  })
+})
+
 test('footer destinations resolve and back to top works below a sticky header', async ({ page, request }) => {
   await page.goto('/')
 
