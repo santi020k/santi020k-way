@@ -1,0 +1,99 @@
+---
+import { DotField } from '@santi020k/lumen-astro'
+
+// Project successive ridges onto the page. The fixed sample positions keep the
+// print identical across builds and let the SVG survive without JavaScript.
+const ridges = Array.from({ length: 86 }, (_, row) => {
+  const z = row / 85
+
+  const points = Array.from({ length: 201 }, (_point, column) => {
+    const x = column / 200
+    const peak = (center: number, spread: number) => Math.exp(-(((x - center) / spread) ** 2))
+
+    const summit =
+      peak(0.59 + z * 0.18, 0.17) * 185 + peak(0.34 - z * 0.14, 0.13) * 97
+
+    const slope = Math.sin(14 * x + 7 * z) * 22 + Math.cos(28 * x - 5 * z) * 12
+
+    const detail =
+      Math.sin(57 * x + 8 * z) * 6 + Math.sin(123 * x - 14 * z) * 2.5
+
+    const y =
+      312 +
+      z * 130 -
+      summit * (1 - z) +
+      slope +
+      detail * (1 - z) -
+      74 * peak(0.96, 0.2) -
+      31 * peak(0.07, 0.13)
+
+    return `${column * 4},${y.toFixed(1)}`
+  })
+
+  return { path: `M${points.join(' ')}`, dotted: row % 7 === 0 }
+})
+---
+
+<div class="landscape" aria-hidden="true">
+  <DotField backdrop tone="neutral" speed={0.35} />
+  <svg viewBox="0 0 800 485" fill="none" class="terrain">
+    <defs>
+      <linearGradient id="edge">
+        <stop stop-color="white" stop-opacity="0" />
+        <stop offset=".17" stop-color="white" />
+        <stop offset=".91" stop-color="white" />
+        <stop offset="1" stop-color="white" stop-opacity="0" />
+      </linearGradient>
+      <mask id="fade">
+        <rect width="800" height="485" fill="url(#edge)" />
+      </mask>
+      <pattern id="grain" patternUnits="userSpaceOnUse" width="4" height="4">
+        <circle r=".8" cx="2" cy="2" fill="var(--theme-bg)" />
+      </pattern>
+    </defs>
+    <g mask="url(#fade)">
+      <circle cx="515" cy="152" r="116" fill="var(--signal)" />
+      <circle cx="515" cy="152" r="116" fill="url(#grain)" />
+      <g
+        stroke="currentColor"
+        stroke-width="1"
+        opacity=".48"
+        stroke-dasharray="3 5"
+      >
+        <path d="M170 56V430 M515 10V460 M700 76V448 M40 152H770" />
+        <circle cx="515" cy="152" r="142" />
+      </g>
+      <path d={`${ridges[0]?.path ?? ''} V480H0Z`} fill="var(--theme-bg)" />
+      {ridges.map(line => (
+        <path
+          d={line.path}
+          stroke="currentColor"
+          stroke-width="1.25"
+          stroke-dasharray={line.dotted ? '2 3' : undefined}
+        />
+      ))}
+    </g>
+    <path
+      d="M170 144v16m-8-8h16M700 144v16m-8-8h16M515 2v16m-8-8h16"
+      stroke="currentColor"
+      stroke-width="1.5"
+    />
+  </svg>
+</div>
+<style>
+  .landscape {
+    position: relative;
+    isolation: isolate;
+  }
+  .landscape :global(.ui-dot-field) {
+    opacity: 0.42;
+    mask-image: radial-gradient(ellipse, #000 25%, transparent 72%);
+  }
+  .terrain {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    position: relative;
+  }
+</style>

@@ -12,7 +12,7 @@ const checkRoute = async path => {
   assert.ok(body.includes(path === '/sitemap.xml' ? '<urlset' : 'The santi020k Way'))
 }
 
-await Promise.all(['/', '/standards/', '/start/', '/sitemap.xml'].map(checkRoute))
+await Promise.all(['/', '/standards/', '/start/', '/architecture/', '/skills/', '/workflow/', '/ecosystem/', '/changelog/', '/sitemap.xml'].map(checkRoute))
 
 const response = await fetch(`${origin}/version.json?revision=${process.env.GITHUB_SHA}`, { cache: 'no-store', signal: AbortSignal.timeout(15000) })
 

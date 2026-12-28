@@ -36,7 +36,7 @@ test('/ is accessible and fits the viewport', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true })
 })
 
-for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/']) {
+for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/ecosystem/', '/workflow/', '/changelog/']) {
   test(`${route} is accessible and fits the viewport`, async ({ page }) => {
     await expectAccessibleRoute(page, route)
     await expect(page.locator('h1')).toHaveCount(1)

@@ -67,16 +67,20 @@ are skipped. Removed branches are listed with their last commit in `.git/task-re
 
 ## Tooling decisions
 
-The workspace requires Node >=22.22.3 and pnpm 10.34.3. Pawl replaces ESLint Config Basic:
+The workspace requires Node >=22.22.3 and pnpm 10.34.3. Pawl replaces ESLint Config Basic.
 `pawl.config.ts` extends `@santi020k/pawl-policy`, keeps ESLint as the linter, and
 `eslint.config.mjs` loads the flat config Pawl compiles. The policy's packs bring the TypeScript and
-Astro rules. TypeScript 6 is the newest stable version accepted by Astro's checker. ESLint no longer
+Astro rules. The catalog builds with TypeScript 7. Astro uses the TypeScript 6 compiler API. ESLint no longer
 formats code. Prettier checks documents, JSON, YAML and CSS. The policy's style matches Prettier's
 current output.
 
-Lumen owns interactive primitives and their runtime; Theme owns brand tokens and typography.
-Lumen 7 components load their own stylesheets. The layout imports only Lumen's foundation, not
-the full-catalog compatibility stylesheet.
+Lumen Astro 7.1 owns interactive primitives, the Dots color schemes and Geist typography.
+Theme supplies the shell defaults and wordmark type through a lower cascade layer so the
+two palettes do not compete. The skill list reads repository SKILL.md metadata at build time.
+The changelog renders packages/way/CHANGELOG.md. The search dialog loads the generated
+/search.json only on demand. The Git example never executes commands.
+Changesets versions the private catalog with privatePackages.version enabled. Tagging
+stays with the GitHub release workflow.
 Montserrat is vendored from the Theme repository with its OFL license because the installed
 Theme package does not yet include the font assets. The optional Lumen phone-input chunks are
 generated but never requested by these pages. Quality

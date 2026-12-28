@@ -1,0 +1,198 @@
+---
+import { Button, Code } from '@santi020k/lumen-astro'
+
+import Base from '../layouts/Base.astro'
+
+const steps = [
+  [
+    'Start',
+    'Create a task folder',
+    'Start from the open release branch. Move into the folder the command prints and install dependencies there.',
+    'git task start feat/search'
+  ],
+  [
+    'Work',
+    'Commit in the task folder',
+    'Make the change and commit it with your project’s normal hooks. Check which tasks are active and where their files overlap.',
+    'git task status'
+  ],
+  [
+    'Finish',
+    'Check the combined changes',
+    'From the task folder, run the project’s check against the combined work. On success the release branch advances and Git removes the finished branch and folder.',
+    'git task finish --check "pnpm check"'
+  ],
+  [
+    'Audit',
+    'Review the release branch',
+    'Back in the primary folder, inspect any leftovers. The audit is read-only. Publishing and deployment still require approval.',
+    'git task audit'
+  ]
+] as const
+---
+
+<Base
+  title="Git workflow"
+  description="Step through an isolated Git task from start to audit."
+>
+  <header class="page-intro">
+    <p class="eyebrow">Git workflow / Interactive example</p>
+    <h1>One release branch.</h1>
+    <p class="lead">
+      Follow a search feature through a local checkout. This walkthrough runs no
+      commands. <a href="/start/">Set up git task</a> to use it in your project.
+    </p>
+  </header>
+  <section aria-label="Task walkthrough" class="walkthrough">
+    <div class="controls" hidden>
+      {steps.map(([label], index) => (
+        <Button
+          liquid
+          variant="outline"
+          data-step={index}
+          aria-pressed={index === 0}
+        >
+          {index + 1}. {label}
+        </Button>
+      ))}
+    </div>
+    <div aria-live="polite">
+      {steps.map(([, title, copy, command], i) => (
+        <section class="step" data-panel>
+          <div class="graph">
+            <svg
+              viewBox="0 0 340 130"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M15 32H325" opacity=".4" />
+              <path d="M52 32C85 32 72 97 115 97" stroke="var(--site-accent)" />
+              {i > 0 && <path d="M115 97H224" stroke="var(--site-accent)" />}
+              {i > 1 && (
+                <path d="M224 97Q264 97 270 32" stroke="var(--site-accent)" />
+              )}
+              {[
+                [52, 32],
+                [115, 97],
+                [224, 97],
+                [270, 32],
+                [325, 32]
+              ]
+                .slice(0, i + 2)
+                .map(([cx, cy]) => (
+                  <circle cx={cx} cy={cy} r="7" fill="var(--theme-bg)" />
+                ))}
+            </svg>
+            <code>release/v0.3.0</code>
+            <code>{i < 2 ? 'feat/search' : 'Merged locally'}</code>
+          </div>
+          <div>
+            <p class="eyebrow">Step 0{i + 1} / 04</p>
+            <h2>{title}</h2>
+            <p>{copy}</p>
+            <Code variant="block" copy code={command} language="bash" />
+          </div>
+        </section>
+      ))}
+    </div>
+    <Button id="advance" liquid hidden>
+      <span id="advance-label">Next step →</span>
+    </Button>
+  </section>
+</Base>
+<script>
+const buttons = [
+  ...document.querySelectorAll<HTMLButtonElement>('[data-step]')
+]
+
+const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')]
+const advance = document.querySelector<HTMLButtonElement>('#advance')
+const controls = document.querySelector<HTMLElement>('.controls')
+const label = document.querySelector('#advance-label')
+let current = 0
+
+const selectStep = (index: number) => {
+  current = index
+
+  for (const [i, panel] of panels.entries()) {
+    panel.hidden = i !== index
+
+    buttons[i]?.setAttribute('aria-pressed', String(i === index))
+  }
+
+  if (label)
+    label.textContent =
+      index === panels.length - 1 ? 'Start again' : 'Next step →'
+}
+
+buttons.forEach((button, index) => button.addEventListener('click', () => selectStep(index)))
+
+if (advance && controls) {
+  advance.hidden = false
+
+  controls.hidden = false
+
+  advance.addEventListener('click', () => selectStep((current + 1) % panels.length))
+
+  selectStep(0)
+}
+</script>
+<style>
+  .lead a {
+    text-decoration: underline;
+  }
+  .walkthrough {
+    padding-bottom: 6rem;
+  }
+  .controls {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--site-line);
+    padding-bottom: 2rem;
+  }
+  .controls :global([aria-pressed='true']) {
+    background: var(--site-ink);
+    color: var(--theme-bg);
+  }
+  .step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 4rem;
+    margin-block: 3rem;
+  }
+  .graph {
+    position: relative;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+  }
+  code {
+    position: absolute;
+    top: 0;
+    left: 4%;
+    font-size: 0.8rem;
+  }
+  code:last-child {
+    left: 35%;
+    top: 80%;
+    color: var(--site-accent);
+  }
+  h2 {
+    font-size: 2rem;
+  }
+  h2 + p {
+    margin: 1rem 0;
+    color: var(--site-ink-soft);
+  }
+  @media (max-width: 760px) {
+    .step {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+  }
+</style>

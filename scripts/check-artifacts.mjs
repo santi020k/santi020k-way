@@ -25,6 +25,26 @@ for (const [index, entry] of catalog.entries.entries()) {
   assert.ok(!entry.content.includes('/Users/'), `Nonportable path: ${entry.id}`)
 }
 
+const site = join(root, 'apps/website/dist')
+const searchIndex = JSON.parse(await readFile(join(site, 'search.json'), 'utf8'))
+const skillNames = await readdir(join(root, 'skills'))
+
+assert.deepEqual(searchIndex.filter(item => item.meta === 'Skill').map(item => item.title).sort(), skillNames.sort())
+
+await Promise.all(skillNames.map(async name => {
+  assert.equal(await readFile(join(site, 'skills', `${name}.txt`), 'utf8'), await readFile(join(root, 'skills', name, 'SKILL.md'), 'utf8'))
+
+}))
+
+await Promise.all(searchIndex.map(async item => {
+  const [route, fragment] = item.href.split('#')
+  const page = await readFile(join(site, route, 'index.html'), 'utf8')
+
+  assert.ok(page.includes(`v${pkg.version}`), `Stale site version on ${route}`)
+
+  if (fragment) assert.ok(page.includes(`id="${fragment}"`), `Missing search target: ${item.href}`)
+}))
+
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'))
 
 const checkSkillReferences = async (plugin, skill) => {
