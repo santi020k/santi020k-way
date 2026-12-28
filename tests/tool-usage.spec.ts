@@ -1,7 +1,10 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, test } from '@playwright/test'
 
 import { inSequence } from './in-sequence.js'
+
+const hrefs = async (links: Locator): Promise<(string | null)[]> =>
+  await links.evaluateAll(elements => elements.map(element => element.getAttribute('href')))
 
 test('tool names and aliases surface the usage guide in website search', async ({ page }) => {
   await page.goto('/standards/')
@@ -36,6 +39,51 @@ test('tool names and aliases surface the usage guide in website search', async (
   await expect(page).toHaveURL(/\/standards\/packages\/$/u)
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Preferred tools and package boundaries')
+})
+
+test('homepage chapters and tools link to their guides', async ({ page }) => {
+  await page.goto('/')
+
+  const chapters = page.locator('.chapters a')
+
+  await expect(chapters).toHaveCount(6)
+
+  await expect(page.locator('.chapter-grid a > div').filter({ has: page.locator('svg') })).toHaveCount(6)
+
+  expect(await hrefs(chapters)).toEqual([
+    '/standards/',
+    '/skills/',
+    '/workflow/',
+    '/ecosystem/',
+    '/architecture/',
+    '/changelog/'
+  ])
+
+  const tools = page.locator('.tool-list a')
+
+  await expect(tools).toHaveCount(5)
+
+  await expect(tools).toContainText(['Lumen', 'Theme', 'Pawl', 'Quality', 'Commitprompt'])
+
+  expect(await hrefs(tools)).toEqual([
+    '/standards/packages/#lumen',
+    '/standards/packages/#theme',
+    '/standards/packages/#pawl-and-tilde',
+    '/standards/packages/#quality',
+    '/standards/packages/#commitprompt'
+  ])
+
+  await tools.filter({ hasText: 'Pawl' }).focus()
+
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/standards\/packages\/#pawl-and-tilde$/u)
+
+  const heading = page.getByRole('heading', { name: 'Pawl and Tilde', exact: true })
+
+  await expect(heading).toHaveAttribute('id', 'pawl-and-tilde')
+
+  await expect(heading).toBeInViewport()
 })
 
 test('tool guides have usable section links and accessible responsive content', async ({ page }, testInfo) => {

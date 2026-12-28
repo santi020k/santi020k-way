@@ -1,5 +1,5 @@
 ---
-import { DotText, Icon } from '@santi020k/lumen-astro'
+import { Icon } from '@santi020k/lumen-astro'
 import { readCatalog } from '@santi020k/way/catalog'
 
 import Landscape from '../components/Landscape.astro'
@@ -10,25 +10,33 @@ const chapters = [
   [
     'book-open',
     'Standards',
-    'Look up design decisions, coding conventions and release checks.'
+    'Find the rules for design, code review and releases.'
   ],
   [
     'terminal',
     'Skills',
-    'Teach your agent to build, test and review a change.'
+    'Choose an agent skill for testing, review or release.'
   ],
   [
     'git-branch',
     'Git workflow',
-    'Follow a task from its own folder to the release branch.'
+    'Take a change from a worktree to the release branch.'
   ],
-  ['layers', 'Ecosystem', 'Choose the right library for your next project.'],
+  ['layers', 'Ecosystem', 'Compare tools for interfaces, checks and delivery.'],
   [
     'box',
     'Architecture',
-    'See how a Markdown guide becomes a plugin and a web page.'
+    'Trace a Markdown guide into the site and agent plugins.'
   ],
-  ['history', 'Changelog', 'Check what changed and how to upgrade.']
+  ['tag', 'Changelog', 'Review release notes and find migration steps.']
+] as const
+
+const stack = [
+  ['Lumen', 'Interface components', 'lumen', 'layers'],
+  ['Theme', 'Color and typography', 'theme', 'palette'],
+  ['Pawl', 'Lint rules', 'pawl-and-tilde', 'file-text'],
+  ['Quality', 'Checks and Git hooks', 'quality', 'check'],
+  ['Commitprompt', 'Commit messages', 'commitprompt', 'git-branch']
 ] as const
 
 const chapterNumber = (index: number) => String(index).padStart(2, '0')
@@ -71,7 +79,7 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
     <div class="chapter-grid">
       {chapters.map(([icon, title, summary], i) => (
         <a href={navigation.find(page => page.label === title)?.href}>
-          <div>
+          <div aria-hidden="true">
             <Icon name={icon} />
             <span>{chapterNumber(i + 1)}</span>
           </div>
@@ -83,19 +91,30 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
       ))}
     </div>
   </section>
-  <section class="intro-note">
-    <DotText text="Way" reveal="rise" />
+  <section class="stack" aria-labelledby="stack-title">
     <div>
-      <h2>One handbook for people and agents.</h2>
+      <p class="eyebrow">Behind the handbook</p>
+      <h2 id="stack-title">Tools we use<span>.</span></h2>
       <p>
-        I keep the decisions I reuse across projects here. Read them in your
-        browser or link them to your coding assistant. Each repository can still
-        define its own rules.
+        Explore the components,
+        lint rules and Git hooks we use to build and maintain this handbook.
       </p>
       <a class="text-action" href="https://github.com/santi020k/santi020k-way">
         View source on GitHub <Icon name="arrow-up-right" />
       </a>
     </div>
+    <ul class="tool-list">
+      {stack.map(([name, purpose, id, icon]) => (
+        <li>
+          <a href={`/standards/packages/#${id}`}>
+            <Icon name={icon} />
+            <strong>{name}</strong>
+            <span class="purpose">{purpose}</span>
+            <Icon name="arrow-up-right" />
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 </Base>
 <style>
@@ -149,7 +168,7 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
     font-weight: 600;
     margin-block: clamp(1rem, 2cqi, 1.6rem);
   }
-  h1 span {
+  h1 span, .stack h2 span {
     color: var(--signal);
   }
   p {
@@ -229,7 +248,8 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
   .chapter-grid a:is(:hover, :focus-visible) h3 {
     color: var(--site-accent);
   }
-  .chapter-grid a:hover {
+  .chapter-grid a:is(:hover, :focus-visible),
+  .tool-list a:is(:hover, :focus-visible) {
     background: var(--site-surface);
   }
   .chapter-grid a > div,
@@ -240,6 +260,16 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
   }
   .chapter-grid a > div {
     color: var(--site-accent);
+  }
+  @container (width >= 34rem) {
+    .chapter-grid a > div::before {
+      content: '';
+      flex: 1;
+      border-top: 1px dashed var(--site-line);
+    }
+    .chapter-grid div :global(.ui-icon) {
+      order: -1;
+    }
   }
   .chapter-grid div :global(.ui-icon),
   .chapter-grid div :global(svg) {
@@ -253,20 +283,66 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
   .chapter-grid p {
     font-size: 1rem;
   }
-  .intro-note {
+  .stack {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(2rem, 6cqi, 5rem);
     align-items: center;
-    gap: 2rem;
     padding-block: clamp(2.5rem, 7cqi, 5rem);
     overflow-wrap: anywhere;
   }
-  .intro-note :global(.ui-dots__canvas) {
-    max-width: 100%;
-    height: auto;
+  .stack .eyebrow {
+    color: var(--site-accent);
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
   }
-  .intro-note p {
-    margin: 1.4rem 0;
+  .stack h2 {
+    margin-bottom: 1.25rem;
+  }
+  .stack .text-action {
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 550;
+  }
+  .tool-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--site-line);
+  }
+  .tool-list a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0.5rem;
+    border-bottom: 1px solid var(--site-line);
+  }
+  .tool-list strong {
+    font-size: clamp(1.1rem, 1.8cqi, 1.35rem);
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    font-weight: 560;
+  }
+  .tool-list .purpose {
+    color: var(--site-ink-soft);
+    line-height: 1.4;
+  }
+  .tool-list :global(.ui-icon:first-child) {
+    color: var(--site-accent);
+  }
+  @container (43rem <= width < 56rem) or (width < 30rem) {
+    .tool-list a {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.125rem 0.75rem;
+      padding: 0.875rem 0;
+    }
+    .tool-list .purpose {
+      grid-column: 2;
+    }
+    .tool-list :global(.ui-icon:last-child) {
+      grid-area: 1 / 3 / 3 / 4;
+    }
   }
   @container (width < 56rem) {
     .hero-links {
@@ -292,7 +368,7 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
     }
   }
   @container (width < 43rem) {
-    .hero, .intro-note {
+    .hero, .stack {
       grid-template-columns: minmax(0, 1fr);
       gap: 1.3rem;
     }
@@ -305,9 +381,6 @@ const chapterNumber = (index: number) => String(index).padStart(2, '0')
     }
     h1 {
       font-size: min(22cqi, 6rem);
-    }
-    .intro-note p {
-      margin-block: 1rem;
     }
   }
   @container (width < 34rem) {
