@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('readers can find the working guide from the homepage and catalog', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('link', { name: 'Read the way of working' }).click()
+  await page.getByRole('link', { name: 'Read the guide', exact: true }).click()
 
   await expect(page).toHaveURL(/\/standards\/way-of-working\/$/u)
 
@@ -17,6 +17,20 @@ test('readers can find the working guide from the homepage and catalog', async (
   await page.getByRole('link', { name: /The santi020k way of working/u }).click()
 
   await expect(page).toHaveURL(/\/standards\/way-of-working\/$/u)
+})
+
+test('keyboard readers can move from the guide link to agent setup', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByRole('link', { name: 'Read the guide', exact: true }).focus()
+
+  await page.keyboard.press('Tab')
+
+  await expect(page.getByRole('link', { name: 'Set up your agent', exact: true })).toBeFocused()
+
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/start\/$/u)
 })
 
 test('the working guide is readable and its reading map navigates to detailed standards', async ({ page }, testInfo) => {
