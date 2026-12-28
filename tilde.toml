@@ -1,0 +1,16 @@
+# Project names and terms used in the handbook.
+words = [
+  "aaronmgz", "appcasts", "autorelease", "backgrounding", "commitprompt",
+  "coolstead", "difftale", "memudo", "nonportable", "postlens", "rollouts", "santi",
+]
+
+[[overrides]]
+files = ["**/*.mjs", "**/*.ts"]
+words = [
+  "committerdate", "fpcn", "lighthouseci", "lstrip", "nosystem", "pycache",
+  "taskinto", "taskstart", "tvzf", "unfindable", "xcuserdata",
+]
+
+[[overrides]]
+files = ["templates/pr-title.yml"]
+words = ["amannn"]

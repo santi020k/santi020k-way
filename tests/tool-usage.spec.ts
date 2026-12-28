@@ -61,14 +61,19 @@ test('homepage chapters and tools link to their guides', async ({ page }) => {
 
   const tools = page.locator('.tool-list a')
 
-  await expect(tools).toHaveCount(5)
+  await expect(tools).toHaveCount(8)
 
-  await expect(tools).toContainText(['Lumen', 'Theme', 'Pawl', 'Quality', 'Commitprompt'])
+  await expect(tools.locator('svg')).toHaveCount(16)
+
+  await expect(tools).toContainText(['Lumen', 'Theme', 'OG', 'Pawl', 'Tilde', 'Astro Doctor', 'Quality', 'Commitprompt'])
 
   expect(await hrefs(tools)).toEqual([
     '/standards/packages/#lumen',
     '/standards/packages/#theme',
+    '/standards/packages/#og',
     '/standards/packages/#pawl-and-tilde',
+    '/standards/packages/#pawl-and-tilde',
+    '/standards/packages/#astro-doctor',
     '/standards/packages/#quality',
     '/standards/packages/#commitprompt'
   ])

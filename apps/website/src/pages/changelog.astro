@@ -1,12 +1,8 @@
 ---
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
 import { DotReadingProgress } from '@santi020k/lumen-astro'
 
-import changelog from '../../../../packages/way/CHANGELOG.md?raw'
+import { Content } from '../../../../packages/way/CHANGELOG.md'
 import Base from '../layouts/Base.astro'
-
-const processor = await createMarkdownProcessor()
-const history = await processor.render(changelog.replace(/^# .+\n/u, ''))
 ---
 
 <Base
@@ -24,7 +20,7 @@ const history = await processor.render(changelog.replace(/^# .+\n/u, ''))
       Upgrade from 0.2 →
     </a>
   </header>
-  <article id="history" class="prose" set:html={history.code} />
+  <article id="history" class="prose"><Content /></article>
 </Base>
 <style>
   article {
