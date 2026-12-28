@@ -1,10 +1,17 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-export const updateGuards = (home, root, remove) => {
+const guardEntry = root => {
   const script = join(root, 'hooks/live-command.mjs')
   const command = `node '${script.replaceAll('\'', '\'\\\'\'')}'`
-  const entry = { matcher: 'Bash|PowerShell|exec_command', hooks: [{ type: 'command', command }] }
+
+  return { matcher: 'Bash|PowerShell|exec_command', hooks: [{ type: 'command', command }] }
+}
+
+// `previousRoots` lists checkouts this script linked before, so their exact hook is replaced after a move.
+export const updateGuards = (home, root, remove, previousRoots = []) => {
+  const entry = guardEntry(root)
+  const known = new Set([root, ...previousRoots].map(base => JSON.stringify(guardEntry(base))))
 
   for (const name of ['.claude/settings.json', '.codex/hooks.json']) {
     const file = join(home, name)
@@ -17,7 +24,7 @@ export const updateGuards = (home, root, remove) => {
     const original = existsSync(file) ? readFileSync(file, 'utf8') : '{}'
     const settings = JSON.parse(original)
     const current = settings.hooks?.PreToolUse ?? []
-    const others = current.filter(item => JSON.stringify(item) !== JSON.stringify(entry))
+    const others = current.filter(item => !known.has(JSON.stringify(item)))
 
     if (remove && current.length === others.length) continue
 

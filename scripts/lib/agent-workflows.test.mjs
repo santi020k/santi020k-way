@@ -84,6 +84,32 @@ test('installing twice and removing leaves unrelated hooks and settings alone', 
   assert.deepEqual(read(), original)
 })
 
+test('relinking guards after a move replaces the previous checkout hook only', t => {
+  const home = fixture(t)
+  const moved = path.join(home, 'old-checkout')
+  const entry = { matcher: 'Edit', hooks: [{ type: 'command', command: 'existing' }] }
+  const file = path.join(home, '.claude/settings.json')
+  const original = { unrelated: 42, hooks: { PreToolUse: [entry] } }
+  const read = () => JSON.parse(readFileSync(file, 'utf8'))
+  const commands = () => read().hooks.PreToolUse.map(item => item.hooks[0].command)
+
+  mkdirSync(path.dirname(file))
+
+  writeFileSync(file, JSON.stringify(original))
+
+  updateGuards(home, moved, false)
+
+  updateGuards(home, root, false, [moved])
+
+  assert.deepEqual(commands(), ['existing', `node '${path.join(root, 'hooks/live-command.mjs')}'`])
+
+  updateGuards(home, moved, false)
+
+  updateGuards(home, root, true, [moved])
+
+  assert.deepEqual(read(), original)
+})
+
 test('inventory skips aliases and flags port conflicts and missing imports', t => {
   const folder = fixture(t)
 

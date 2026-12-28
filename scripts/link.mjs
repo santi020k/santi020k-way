@@ -108,6 +108,6 @@ if (existing && !knownAlias) {
   console.log('Added git task')
 }
 
-if (!refused && process.argv.includes('--guards')) updateGuards(home, root, remove)
+if (!refused && process.argv.includes('--guards')) updateGuards(home, root, remove, roots.slice(1))
 
 process.exitCode = refused > 0 ? 1 : 0
