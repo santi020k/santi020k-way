@@ -14,6 +14,13 @@ const run = (...args) => execFileSync(process.execPath, [join(sandbox, 'package/
 
 try {
   execFileSync('tar', ['-xzf', archive, '-C', sandbox])
+  const manifest = JSON.parse(readFileSync(join(sandbox, 'package/package.json'), 'utf8'))
+
+  assert.equal(manifest.name, '@santi020k/way')
+  assert.equal(manifest.version, version)
+  assert.equal(manifest.repository, 'git+https://github.com/santi020k/santi020k-way.git')
+  assert.equal(manifest.bin.way, 'way.mjs')
+  assert.equal(manifest.scripts, undefined)
   mkdirSync(project)
   assert.deepEqual(run('list').trim().split('\n'), readdirSync('skills').sort())
   assert.throws(() => run('codex', 'way-review', '../outside'))

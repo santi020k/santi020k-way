@@ -175,7 +175,10 @@ The private catalog supplies the version and package name. Only the generated in
 tarball is intended for npm. It contains the standalone executable, templates, license,
 README and portable skills. It has no runtime dependencies or installation scripts.
 Run `pnpm package:release` after building to exercise the extracted tarball in a temporary
-project and check the marketplace tree. npm publication requires separate approval.
+project, check the marketplace tree and generate directory ZIPs. The Release dispatch
+requires approval for both GitHub and npm. A separate job with read-only repository access
+uses OIDC to publish the verified GitHub installer with provenance after marketplace publication.
+See the [first-release setup](release-v0.3.0.md#set-up-npm-before-the-first-release).
 
 ## Incremental checks
 

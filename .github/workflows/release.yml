@@ -13,28 +13,63 @@ jobs:
       actions: read
     uses: ./.github/workflows/check.yml
   release:
+    outputs:
+      installer: ${{ steps.github.outputs.installer }}
     needs: validate
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.repository == 'santi020k/santi020k-way'
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 25
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.x
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm package:release
+      - name: Save plugin ZIPs for directory review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin-submissions-${{ github.run_attempt }}
+          path: dist/submissions/
+          if-no-files-found: error
       - name: Publish immutable artifacts from this main commit
+        id: github
         run: node scripts/publish-release.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Publish the versioned Codex and Claude marketplace
         run: node scripts/marketplace-tag.mjs --publish
+  npm:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - name: Download the verified GitHub installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./packages/way/package.json').version")
+          gh release download "v$version" --pattern "santi020k-way-$version.tgz" --dir dist
+      - name: Publish the installer with npm trusted publishing
+        env:
+          INSTALLER_SHA256: ${{ needs.release.outputs.installer }}
+        run: node scripts/publish-npm.mjs
