@@ -81,6 +81,14 @@ codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v0.3.0 &&
 claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.3.0 && claude plugin install santi020k-way@santi020k-way
 ```
 
+## Use the Quality preset
+
+Quality 5.1 includes the Way policy. Add `extends: "@santi020k/way"` to a new
+`quality.yml` with `version: 1`. The agent installer is optional and cannot override
+the bundled policy. To use a team's installed package instead, select
+`extends: "npm:@team/quality-preset"`. See [shared policy setup](docs/implementation.md#shared-quality-policy)
+for the package layout and migration preview.
+
 ## Start locally
 
 Requires Node >=22.22.3 and pnpm 10.34.3.
