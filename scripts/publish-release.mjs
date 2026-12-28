@@ -53,6 +53,7 @@ if (existing.ok) {
   const release = await existing.json()
 
   const expected = [
+    `santi020k-way-${pkg.version}.tgz`,
     `santi020k-way-codex-${pkg.version}.tgz`,
     `santi020k-way-claude-${pkg.version}.tgz`,
     'SHA256SUMS'
@@ -114,6 +115,7 @@ if (existing.status === 404) {
       `The santi020k Way ${tag}`,
       '--notes-file',
       'packages/way/CHANGELOG.md',
+      `dist/santi020k-way-${pkg.version}.tgz`,
       `dist/santi020k-way-codex-${pkg.version}.tgz`,
       `dist/santi020k-way-claude-${pkg.version}.tgz`,
       'dist/SHA256SUMS'

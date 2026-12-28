@@ -36,3 +36,5 @@ jobs:
         run: node scripts/publish-release.mjs
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Publish the versioned Codex and Claude marketplace
+        run: node scripts/marketplace-tag.mjs --publish

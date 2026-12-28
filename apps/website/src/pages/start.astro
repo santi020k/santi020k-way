@@ -3,6 +3,8 @@ import { Code, CodeTabs, Icon } from '@santi020k/lumen-astro'
 import { readCatalog } from '@santi020k/way/catalog'
 
 import Base from '../layouts/Base.astro'
+
+const { version } = readCatalog()
 ---
 
 <Base
@@ -13,22 +15,103 @@ import Base from '../layouts/Base.astro'
     <p class="eyebrow">Local setup</p>
     <h1>Get started</h1>
     <p class="lead">
-      Connect your checkout to Codex, Claude Code, Zed or Antigravity. You can
-      also read every standard without installing anything.
+      Install Way with one command, choose a single skill or add a native
+      plugin. You can read every standard without installing anything.
     </p>
   </header>
   <div class="guide-steps">
+    <section>
+      <span class="row-number">01 / Project setup</span>
+      <h2>Install Way in this project</h2>
+      <p>
+        From your project root, run this command with Node 22.22.3 or newer. You
+        get Codex and Claude Code skills plus starter instructions.
+      </p>
+      <Code variant="block" copy code="npx @santi020k/way" language="bash" />
+      <p>
+        Add <code>codex</code> or <code>claude</code> to choose one assistant.
+        Way skips existing instructions and skill folders. Review the new files,
+        restart your assistant and ask it to use way-review on your diff.
+      </p>
+      <details>
+        <summary>Install from GitHub if npm is unavailable</summary>
+        <Code
+          variant="block"
+          copy
+          language="bash"
+          code={`npx --package=https://github.com/santi020k/santi020k-way/releases/download/v${version}/santi020k-way-${version}.tgz way`}
+        />
+      </details>
+    </section>
+    <section>
+      <span class="row-number">02 / Pick a skill</span>
+      <h2>Start with one workflow</h2>
+      <p>
+        Install a single skill without adding instructions. For example, add
+        code review to Codex in <code>.agents/skills</code>. Use{' '}
+        <code>claude</code> for <code>.claude/skills</code>.
+      </p>
+      <Code
+        variant="block"
+        copy
+        code="npx @santi020k/way codex way-review"
+        language="bash"
+      />
+      <a class="text-action" href="/skills/">
+        Browse skills <Icon name="arrow-right" />
+      </a>
+      <p>
+        Prefer to write your own rules? Download a starter file and adapt its
+        checks to your project.
+      </p>
+      <a class="text-action" download href="/downloads/AGENTS.md">
+        AGENTS.md <Icon name="arrow-down" />
+      </a>{' '}
+      <a class="text-action" download href="/downloads/CLAUDE.md">
+        CLAUDE.md <Icon name="arrow-down" />
+      </a>
+    </section>
+    <section>
+      <span class="row-number">03 / Native plugins</span>
+      <h2>Use Way across projects</h2>
+      <p>
+        Choose this alternative to the project install for skills managed by
+        your agent. The marketplace points to version {version} on GitHub.
+      </p>
+      <CodeTabs
+        ariaLabel="Plugin installation commands"
+        items={[
+          {
+            value: 'codex',
+            label: 'Codex',
+            language: 'bash',
+            code: `codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v${version} && codex plugin add santi020k-way@santi020k-way`
+          },
+          {
+            value: 'claude',
+            label: 'Claude Code',
+            language: 'bash',
+            code: `claude plugin marketplace add santi020k/santi020k-way#marketplace-v${version} && claude plugin install santi020k-way@santi020k-way`
+          }
+        ]}
+      />
+      <p>
+        To remove a project install, delete only the paths reported as added.
+        Save custom edits first. To upgrade, rerun the installer after removal.
+        Manage native plugins in your assistant.
+      </p>
+    </section>
     <details id="migration">
       <summary>Upgrading from 0.2?</summary>
       <p>
-        Version 0.3 removes the Way CLI and MCP server. Back up your customized
-        instructions privately. Remove the Way MCP entry and only the block
-        created by <code>way setup</code>. Keep unrelated settings, then follow
-        the linking steps below.
+        Version 0.3 retires the old setup CLI and MCP server. Back up your
+        customized instructions privately. Remove the Way MCP entry and only the
+        block created by <code>way setup</code>. Keep unrelated settings, then
+        follow one of the options below.
       </p>
     </details>
     <section>
-      <span class="row-number">01 / Build from source</span>
+      <span class="row-number">Optional / Zed, Antigravity and git task</span>
       <h2>Build from a persistent checkout.</h2>
       <p>
         Build version {readCatalog().version} from the Way repository, or
@@ -46,7 +129,9 @@ import Base from '../layouts/Base.astro'
       />
     </section>
     <section>
-      <span class="row-number">02 / Share the working agreements</span>
+      <span class="row-number">
+        Source setup / Share the working agreements
+      </span>
       <h2>Connect your assistants.</h2>
       <p>
         This links the shared rules and the release-branch skill into Claude
@@ -63,38 +148,7 @@ import Base from '../layouts/Base.astro'
       </p>
     </section>
     <section>
-      <span class="row-number">03 / Add the plugin</span>
-      <h2>Load the plugin for your agent.</h2>
-      <p>
-        The generated packages include the build, review, release, and
-        release-branch skills, with their own copy of the standards. Choose your
-        agent’s local distribution; no hosted service is required.
-      </p>
-      <CodeTabs
-        ariaLabel="Plugin installation commands"
-        items={[
-          {
-            value: 'codex',
-            label: 'Codex',
-            language: 'bash',
-            code: 'codex plugin marketplace add ./packages/plugin/dist/codex\ncodex plugin add santi020k-way@santi020k-way'
-          },
-          {
-            value: 'claude',
-            label: 'Claude Code',
-            language: 'bash',
-            code: 'claude --plugin-dir ./packages/plugin/dist/claude/santi020k-way\n# For persistent installation, add the generated Claude marketplace.'
-          }
-        ]}
-      />
-      <p>
-        Try “Find the design guidance for this project” or “Review this change
-        against the santi020k standards.” Your repository’s instructions and
-        explicit decisions retain their scope.
-      </p>
-    </section>
-    <section>
-      <span class="row-number">04 / Work on one release branch</span>
+      <span class="row-number">Source setup / Work on one release branch</span>
       <h2>Try your first task.</h2>
       <p>
         Each task gets its own folder from the release branch. Finishing merges

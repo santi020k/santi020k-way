@@ -39,6 +39,48 @@ practical task walkthrough and examples.
 No agent setup is required to read or apply it. For a specific task, follow the guide's reading
 map into the detailed standards. Repository-specific decisions keep their own scope.
 
+## Install Way in a project
+
+From the project root with Node 22.22.3 or later, run this after the 0.3.0 npm release.
+
+```sh
+npx @santi020k/way
+```
+
+This adds skills under `.agents/skills` and `.claude/skills` plus starter
+[AGENTS.md](templates/AGENTS.md) and [CLAUDE.md](templates/CLAUDE.md) files.
+It skips existing files and skill directories. Review the additions and restart your agent.
+Try asking it to use way-review on your current diff. No global settings change.
+
+Choose one host, list skills or install just one without adding instructions.
+
+```sh
+npx @santi020k/way claude
+npx @santi020k/way list
+npx @santi020k/way codex way-review
+```
+
+To uninstall, save your edits and remove only the paths reported as added.
+For an upgrade, rerun the installer after removal. Once GitHub Release v0.3.0 is available,
+you can also install without the npm registry.
+
+```sh
+npx --package=https://github.com/santi020k/santi020k-way/releases/download/v0.3.0/santi020k-way-0.3.0.tgz way
+```
+
+### Native plugins
+
+For use across projects, choose a native marketplace instead of copying project skills.
+These commands use the built marketplace tag published with v0.3.0.
+
+```sh
+# Codex
+codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v0.3.0 && codex plugin add santi020k-way@santi020k-way
+
+# Claude Code
+claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.3.0 && claude plugin install santi020k-way@santi020k-way
+```
+
 ## Start locally
 
 Requires Node >=22.22.3 and pnpm 10.34.3.
@@ -66,7 +108,7 @@ when its inputs are unchanged. Release publication and automatic website deploym
 always require full validation. Production deployment uses the protected `production`
 environment and Infisical OIDC; see the [release plan](docs/release-v0.3.0.md) for setup and recovery.
 
-## Add it to your agent
+## Link a persistent checkout
 
 ```sh
 pnpm run link

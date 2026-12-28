@@ -1,5 +1,5 @@
 ---
-import { Icon, Input } from '@santi020k/lumen-astro'
+import { Code, Icon, Input } from '@santi020k/lumen-astro'
 
 import SkillExample from '../components/SkillExample.astro'
 import Base from '../layouts/Base.astro'
@@ -15,7 +15,7 @@ import { skills } from '../lib/handbook'
     <h1>Skills</h1>
     <p class="lead">
       A skill gives your assistant steps for a recurring task.{' '}
-      <a href="/start/">Link the skills</a>, then mention one by name in your
+      <a href="/start/">Install Way</a>, then mention one by name in your
       request.
     </p>
   </header>
@@ -38,11 +38,18 @@ import { skills } from '../lib/handbook'
           <p>{skill.description}</p>
           <details>
             <summary>How to use it</summary>
+            <span>
+              For one assistant, replace <code>both</code> with{' '}
+              <code>codex</code> or <code>claude</code>.
+            </span>
+            <Code
+              variant="block"
+              copy
+              language="bash"
+              code={`npx @santi020k/way both ${skill.title}`}
+            />
             <SkillExample name={skill.title} />
-            <a
-              class="text-action"
-              href={`/skills/${skill.title}.txt`}
-            >
+            <a class="text-action" href={`/skills/${skill.title}.txt`}>
               Read instructions <Icon name="arrow-up-right" />
             </a>
           </details>
@@ -88,9 +95,9 @@ import { skills } from '../lib/handbook'
     const total = items.filter(item => !item.hidden).length
 
     if (count)
-      count.textContent = total ?
-        `${total} ${total === 1 ? 'skill' : 'skills'}` :
-        'No matching skills. Try another term.'
+      count.textContent = total
+        ? `${total} ${total === 1 ? 'skill' : 'skills'}`
+        : 'No matching skills. Try another term.'
   }
 
   filter?.addEventListener('input', updateSkills)

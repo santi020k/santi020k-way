@@ -148,7 +148,15 @@ keeping deployment credentials out of validation jobs. Deployment and release re
 checkout after validation; no untrusted PR artifacts are promoted into production. Production
 deployments are serialized, and the public smoke check verifies the deployed commit. Releases
 remain an explicit workflow dispatch because publication has a separate approval boundary. They attach
-the two plugin archives to a GitHub Release; nothing is published to npm.
+both plugin archives and the standalone installer to a GitHub Release. The release workflow
+also publishes a versioned marketplace tag from the combined plugin tree. Its temporary Git
+index excludes the checkout. A retry verifies the tree and never replaces an existing tag.
+
+The private catalog supplies the version and package name. Only the generated installer
+tarball is intended for npm. It contains the standalone executable, templates, license,
+README and portable skills. It has no runtime dependencies or installation scripts.
+Run `pnpm package:release` after building to exercise the extracted tarball in a temporary
+project and check the marketplace tree. npm publication requires separate approval.
 
 ## Incremental checks
 

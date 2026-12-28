@@ -131,3 +131,27 @@ test('all catalog entries and their local links resolve', async ({ page, request
     })
   })
 })
+
+test('project installation, templates and individual skills', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/start/')
+  await expect(page.locator('main')).toContainText('npx @santi020k/way')
+  await page.getByText('Install from GitHub if npm is unavailable').click()
+  await expect(page.locator('details').first()).toContainText('releases/download/v')
+
+  await inSequence(['AGENTS.md', 'CLAUDE.md'], async name => {
+    const path = `/downloads/${name}`
+
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
+
+    const response = await request.get(path)
+
+    expect(await response.text()).toContain('way-review')
+  })
+
+  await page.getByRole('link', { name: 'Browse skills' }).click()
+  await page.locator('#way-review summary').click()
+  await expect(page.locator('#way-review')).toContainText('npx @santi020k/way both way-review')
+  await page.goBack()
+  await expect(page).toHaveURL('/start/')
+})

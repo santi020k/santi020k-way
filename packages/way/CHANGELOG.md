@@ -4,10 +4,11 @@
 
 ### Minor Changes
 
+- Install project skills and starter instructions with `npx @santi020k/way`, select individual workflows, or use the versioned GitHub marketplace in Codex and Claude Code.
 - Explore the handbook with Lumen 7.1. Search guides, skills and tools with Cmd or Ctrl + K, follow a task through Git, and read the changelog from the website.
 - b30147c: Add `git task` and the `merge-into-release` skill: every task starts from the open release branch in its own folder, merges back once its check passes, and is removed when it is done. `pnpm run link` connects the shared rules and the skill to Claude Code, Codex, Zed and Antigravity.
 
-  Remove the `way` command and the MCP server, together with instruction setup, backups and rollback. The standards are plain Markdown that agents can read directly. Releases now contain the two plugin archives, and the package is no longer prepared for npm.
+  Remove the old `way setup` command and the MCP server, together with instruction setup, backups and rollback. The standards are plain Markdown that agents can read directly. Releases include two plugin archives and a standalone installer. The catalog stays private.
 
   If you used the MCP server, remove its entry from your agent's settings. If you used `way setup`, delete its managed block from your instructions, then run `pnpm run link`.
 

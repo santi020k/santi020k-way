@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = new URL('../', import.meta.url)
@@ -21,6 +22,34 @@ for (const host of ['codex', 'claude']) {
 
   archives.push(name)
 }
+
+// Use the built plugin so every skill carries its scripts and Markdown references.
+const marketplace = new URL('marketplace/', output)
+const installer = new URL('installer/', output)
+
+await Promise.all([marketplace, installer].map(directory => rm(directory, { recursive: true, force: true })))
+
+await cp(new URL('packages/plugin/dist/claude/', root), marketplace, { recursive: true })
+
+await Promise.all(['.agents', 'santi020k-way/.codex-plugin'].map(path => cp(new URL(`packages/plugin/dist/codex/${path}`, root), new URL(path, marketplace), { recursive: true })))
+
+await mkdir(installer)
+
+await Promise.all(['installer/way.mjs', 'installer/README.md', 'LICENSE', 'templates/AGENTS.md', 'templates/CLAUDE.md'].map(path => cp(new URL(path, root), new URL(basename(path), installer))))
+
+await cp(new URL('santi020k-way/skills/', marketplace), new URL('skills/', installer), { recursive: true })
+
+const { version, description, license, author, homepage, engines } = pkg
+
+await writeFile(new URL('package.json', installer), JSON.stringify({
+  name: pkg.name, version, description, license, author, homepage, engines,
+  repository: pkg.repository.url,
+  bin: { way: 'way.mjs' },
+  publishConfig: { access: 'public' }
+}, null, 2))
+
+execFileSync('npm', ['pack', '--ignore-scripts', '--silent', './installer'], { cwd: output })
+archives.push(`santi020k-way-${version}.tgz`)
 
 const sums = await Promise.all(archives.map(async name => {
   const content = await readFile(new URL(name, output))
