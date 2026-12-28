@@ -440,8 +440,11 @@ html:has(.mobile-navigation[open]) {
   right: 1rem;
 }
 @container (width > 64rem) {
-  .header-search:has(> kbd) .ui-search-dialog-trigger {
-    padding-right: 4.5rem;
+  /* Reserve the shortcut before the search dialog binds. */
+  @media (scripting: enabled) {
+    .header-search .ui-search-dialog-trigger {
+      padding-right: 4.5rem;
+    }
   }
 }
 .site-header .ui-theme-toggle {
