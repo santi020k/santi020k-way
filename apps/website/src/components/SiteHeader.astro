@@ -17,10 +17,13 @@ const active = Astro.url.pathname
       ))}
     </nav>
     <div class="header-utilities">
-      <SearchDialogTrigger target="handbook-search" fallbackHref="/standards/#standards-search" aria-label="Search handbook">
-        <Icon name="search" /><span>Search</span>
-      </SearchDialogTrigger>
+      <div class="header-search">
+        <SearchDialogTrigger target="handbook-search" fallbackHref="/standards/#standards-search" aria-label="Search handbook">
+          <Icon name="search" /><span>Search</span>
+        </SearchDialogTrigger>
+      </div>
       <ThemeToggle storageKey="way-theme" aria-label="Toggle color theme" />
+      <a class="menu-fallback" href="#footer-explore" aria-label="Jump to navigation"><Icon name="menu" /></a>
       <Button liquid class="menu-trigger" variant="outline" data-ui-dialog-trigger="way-navigation" aria-controls="way-navigation" aria-label="Open navigation">
         <span>Menu</span><Icon name="menu" aria-hidden="true" />
       </Button>
@@ -58,6 +61,15 @@ const active = Astro.url.pathname
 </Dialog>
 
 <script>
+  // Keep Lumen's platform-specific shortcut outside the button's visible label.
+  const search = document.querySelector('.header-search')
+
+  document.addEventListener('ui:ready', () => {
+    const hint = search?.querySelector('.ui-search-dialog-trigger kbd')
+
+    if (hint && search) search.append(hint)
+  })
+
   const dialog = document.querySelector('#way-navigation')
   const desktop = window.matchMedia('(min-width: 1025px)')
 
