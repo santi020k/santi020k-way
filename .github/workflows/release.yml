@@ -1,6 +1,12 @@
 name: Release
 on:
   workflow_dispatch:
+    inputs:
+      recover_npm:
+        description: Publish only the already released 0.3.0 installer to npm without changing tags or assets.
+        type: boolean
+        default: false
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -42,10 +48,12 @@ jobs:
           if-no-files-found: error
       - name: Publish immutable artifacts from this main commit
         id: github
+        if: ${{ !inputs.recover_npm }}
         run: node scripts/publish-release.mjs
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Publish the versioned Codex and Claude marketplace
+        if: ${{ !inputs.recover_npm }}
         run: node scripts/marketplace-tag.mjs --publish
   npm:
     needs: release
@@ -58,6 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -72,4 +81,5 @@ jobs:
       - name: Publish the installer with npm trusted publishing
         env:
           INSTALLER_SHA256: ${{ needs.release.outputs.installer }}
+          RECOVER_NPM: ${{ inputs.recover_npm && 'true' || 'false' }}
         run: node scripts/publish-npm.mjs

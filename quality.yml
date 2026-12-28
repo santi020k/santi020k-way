@@ -1,23 +1,32 @@
 # yaml-language-server: $schema=https://quality.santi020k.com/quality.schema.json
 version: 1
-extends: '@santi020k/way@1'
 stack:
-  required: [quality, pawl, commitprompt, tilde]
+  required: [quality, pawl, commitprompt, tilde, og, lumen, astro-doctor]
 tools:
-  # pnpm check runs Tilde through check:spelling.
-  tilde: reported
+  actionlint: { enabled: true, required: true }
+  # pnpm check runs these through typecheck, check:website and check:spelling.
+  astro-check: { enabled: true, required: true, check: false }
+  santi-og: { enabled: true, required: true, check: false }
+  tilde: { enabled: true, required: true, check: false }
 tasks:
-  # pnpm check runs Pawl through ESLint and Prettier on the file types in docs/implementation.md.
-  pawl: off
-  repository-check: { name: Repository check (check), run: [pnpm, run, check] }
+  # The workspace already loads Pawl through ESLint and runs Prettier separately.
+  repository-check:
+    { name: Repository check (check), command: pnpm, args: [run, check] }
 hooks:
   commit-msg:
-    - name: Validate commit message
-      pass_hook_args: true
-      run: [pnpm, exec, commitprompt, validate, --input]
+    steps:
+      - name: Validate commit message
+        command: pnpm
+        args: [exec, commitprompt, validate, --input]
+        pass_hook_args: true
   pre-commit:
-    - name: Validate source, types, and formatting
-      run: [pnpm, run, pre-commit]
+    steps:
+      - { name: Validate source, command: pnpm, args: [run, pre-commit] }
   pre-push:
-    - name: Verify repository, browser behavior, and release archives
-      run: [pnpm, run, pre-push]
+    steps:
+      - { name: Verify repository, command: pnpm, args: [run, pre-push] }
+  pre-pull:
+    steps:
+      - name: Check local changes for whitespace errors
+        command: git
+        args: [diff, --check, HEAD, --]

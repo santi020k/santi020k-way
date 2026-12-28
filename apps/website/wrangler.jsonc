@@ -2,9 +2,20 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "santi020k-way",
   "compatibility_date": "2026-10-12",
+  "main": "../../packages/mcp/src/worker.ts",
+  "compatibility_flags": ["nodejs_compat"],
+  "ratelimits": [
+    {
+      "name": "WAY_LIMIT",
+      "namespace_id": "2026122803",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ],
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/mcp", "/mcp/", "/.well-known/openai-apps-challenge"],
     "directory": "./dist",
     "html_handling": "force-trailing-slash",
     "not_found_handling": "404-page"

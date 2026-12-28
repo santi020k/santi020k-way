@@ -12,7 +12,12 @@ await test('CI checks the repository before installing Chromium', () => {
 
   assert.deepEqual(browser.needs, ['plan', 'repository'])
 
-  assert.equal(repository.steps.at(-1).run, 'pnpm ci:repository')
+  assert.equal(repository.needs, 'plan')
+  assert.deepEqual(repository.steps.slice(-3).map(step => step.run), [
+    'pnpm check:fast', 'pnpm ci:code', 'pnpm check:build && pnpm package:release'
+  ])
+  assert.equal(repository.steps.at(-1).if, undefined)
+  assert.equal(repository.steps.at(-3).if, undefined)
 
   assert.equal(manifest.scripts['ci:repository'], 'pnpm check && pnpm package:release')
 
@@ -60,4 +65,24 @@ await test('only the npm job can request a publishing identity after release', (
   assert.equal(release.outputs.installer, '${{ steps.github.outputs.installer }}')
   assert.equal(npm.steps.at(-1).env.INSTALLER_SHA256, '${{ needs.release.outputs.installer }}')
   assert.equal(npm.steps.at(-1).run, 'node scripts/publish-npm.mjs')
+})
+
+await test('npm recovery is opt-in and skips every GitHub release and marketplace write', () => {
+  const releaseWorkflow = parse(readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8'))
+  const { release, npm } = releaseWorkflow.jobs
+  const input = releaseWorkflow.on.workflow_dispatch.inputs.recover_npm
+
+  assert.equal(input.type, 'boolean')
+  assert.equal(input.default, false)
+
+  const guarded = release.steps.filter(step => /publish-release|marketplace-tag/u.test(step.run ?? ''))
+
+  assert.equal(guarded.length, 2)
+
+  for (const step of guarded) assert.equal(step.if, '${{ !inputs.recover_npm }}')
+
+  assert.equal(npm.steps[0].with['fetch-depth'], 0)
+  assert.equal(npm.steps[0].with['persist-credentials'], false)
+  assert.equal(npm.steps.at(-1).env.RECOVER_NPM, "${{ inputs.recover_npm && 'true' || 'false' }}")
+  assert.ok(npm.steps.every(step => !step.if), 'npm verification runs for releases and recoveries')
 })

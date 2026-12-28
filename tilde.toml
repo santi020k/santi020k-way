@@ -19,3 +19,11 @@ words = ["amannn"]
 [[overrides]]
 files = ["apps/website/src/layouts/Base.astro"]
 words = ["opsz"]
+
+[[overrides]]
+files = ["packages/mcp/**"]
+words = ["modelcontextprotocol"]
+
+[[overrides]]
+files = ["apps/website/wrangler.jsonc"]
+words = ["ratelimits"]

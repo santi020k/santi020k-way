@@ -1,0 +1,94 @@
+{
+  "name": "santi020k-way",
+  "version": "0.3.1",
+  "description": "Search the Way engineering handbook, read individual standards, and plan repository checks for a change.",
+  "author": { "name": "Santiago Molina", "url": "https://santi020k.com" },
+  "homepage": "https://way.santi020k.com",
+  "repository": "https://github.com/santi020k/santi020k-way",
+  "license": "MIT",
+  "keywords": ["engineering", "standards", "review", "release"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Santi020k Way",
+    "shortDescription": "Find engineering standards and plan repository checks",
+    "longDescription": "Search the public Way handbook for a topic, read the original standard, or get a checklist for a library, website, native app, or service. Follow source links to see which conventions apply to your change.",
+    "developerName": "Santiago Molina",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://way.santi020k.com",
+    "privacyPolicyURL": "https://way.santi020k.com/way-privacy.txt",
+    "termsOfServiceURL": "https://way.santi020k.com/way-terms.txt",
+    "supportURL": "https://github.com/santi020k/santi020k-way/issues",
+    "brandColor": "#6B469E",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "defaultPrompt": [
+      "Find Way standards about keyboard navigation.",
+      "Read the Way quality standard.",
+      "Plan Way release checks for a public library."
+    ]
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find quality standards",
+              "prompt": "Search Way for lint warnings and type checks.",
+              "tools_triggered": "search_standards",
+              "expected_behavior": "Return matching handbook excerpts and a link to the quality standard."
+            },
+            {
+              "description": "Find interface guidance",
+              "prompt": "Find Way guidance about keyboard navigation.",
+              "tools_triggered": "search_standards",
+              "expected_behavior": "Show the relevant accessibility guidance with handbook links."
+            },
+            {
+              "description": "Read a standard",
+              "prompt": "Read the Way standard with ID architecture and summarize the main decisions.",
+              "tools_triggered": "read_standard",
+              "expected_behavior": "Read the architecture text and ground the summary in the linked source."
+            },
+            {
+              "description": "Plan a library release",
+              "prompt": "Use Way to plan release checks for a library.",
+              "tools_triggered": "repository_guidance",
+              "expected_behavior": "Suggest library release checks with supporting standards, without publishing."
+            },
+            {
+              "description": "Review a website",
+              "prompt": "Which Way checks should I run for a website design change?",
+              "tools_triggered": "repository_guidance",
+              "expected_behavior": "Offer website-specific checks and relevant handbook links."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated calculation",
+              "prompt": "What is 23 times 14?",
+              "expected_behavior": "Answer without consulting Way."
+            },
+            {
+              "description": "External account action",
+              "prompt": "Change my GitHub password.",
+              "expected_behavior": "Do not invoke Way or ask for credentials."
+            },
+            {
+              "description": "Unrelated writing",
+              "prompt": "Write a short poem about the sea.",
+              "expected_behavior": "Write the poem without using Way."
+            }
+          ]
+        },
+        "demo_recording_url": "https://way.santi020k.com/way-demo.mp4",
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "Introduces read-only handbook search, standard lookup, and repository guidance."
+      }
+    }
+  }
+}
