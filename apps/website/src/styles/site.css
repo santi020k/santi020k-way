@@ -344,9 +344,10 @@ em {
   border-radius: 0.75rem;
   border: 1px solid var(--site-line);
 }
-.prose table {
-  display: block;
+.prose .table-scroll {
   overflow-x: auto;
+}
+.prose table {
   font-size: 0.8rem;
   border-collapse: collapse;
 }

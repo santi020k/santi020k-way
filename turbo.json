@@ -18,6 +18,8 @@
         "public/downloads/**",
         "public/sources/**",
         "public/og/**",
+        "public/icons/**",
+        ".og-routes.json",
         ".og-cache.json"
       ]
     },

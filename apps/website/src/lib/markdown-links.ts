@@ -1,6 +1,7 @@
 import { posix, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { scrollableTables } from '@santi020k/site/astro'
 import { readCatalog } from '@santi020k/way/catalog'
 
 // Rewrite real Markdown links before rendering, leaving fenced examples untouched.
@@ -53,3 +54,30 @@ export const handbookMarkdown = () => {
     visit(tree)
   }
 }
+
+interface HtmlNode {
+  children?: HtmlNode[]
+  tagName?: string
+}
+
+// Adapt Site's heading and table visitor to the handbook's unified processor.
+const wrapTables = (tree: HtmlNode): void => {
+  const { element } = scrollableTables()
+  const visit = (parent: HtmlNode): void => {
+    parent.children?.forEach((node, index, children) => {
+      if (node.tagName && element.filter.includes(node.tagName)) {
+        element.visit(node, {
+          wrapNode(table: HtmlNode, wrapper: HtmlNode) {
+            wrapper.children = [table]
+            children[index] = wrapper
+          }
+        })
+      }
+      visit(node)
+    })
+  }
+
+  visit(tree)
+}
+
+export const handbookTables = () => wrapTables

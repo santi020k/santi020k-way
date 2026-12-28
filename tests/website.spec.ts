@@ -2,20 +2,26 @@ import assert from 'node:assert/strict'
 
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+import { runRouteContract } from '@santi020k/site/verify'
 
 import { readCatalog } from '../packages/way/dist/catalog.js'
 
 import { inSequence } from './in-sequence.js'
 
 const expectAccessibleRoute = async (page: Page, route: string): Promise<void> => {
-  const errors: string[] = []
+  const colorScheme = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+  const [response, report] = await Promise.all([
+    page.waitForResponse(result => result.request().isNavigationRequest()),
+    runRouteContract({
+      page, route, colorScheme,
+      analyzeAccessibility: async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations
+    })
+  ])
 
-  page.on('pageerror', error => errors.push(error.message))
-
-  const response = await page.goto(route)
-
-  assert.ok(response)
-
+  expect(report.h1Count).toBe(1)
+  expect(report.hasHorizontalOverflow).toBe(false)
+  expect(report.consoleErrors).toEqual([])
+  expect(report.violations).toEqual([])
   expect(response.status()).toBe(200)
 
   await expect(page.locator('footer .footer-version')).toContainText(`v${readCatalog().version}`)
@@ -23,15 +29,25 @@ const expectAccessibleRoute = async (page: Page, route: string): Promise<void> =
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://way.santi020k.com${route}`)
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-
-  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
-
-  expect(errors).toEqual([])
 }
+
+test('wide handbook tables scroll with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/standards/packages/')
+
+  const region = page.locator('.table-scroll').first()
+
+  await expect(region).toHaveRole('region')
+  await expect(region).toHaveAccessibleName(/.+/u)
+  await expect(region.getByRole('table')).toBeVisible()
+  await region.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
 
 test('/ is accessible and fits the viewport', async ({ page }, testInfo) => {
   await expectAccessibleRoute(page, '/')
-  await expect(page.locator('h1')).toHaveCount(1)
   await expect(page.locator('.landscape canvas')).toBeAttached()
   await expect.poll(() => page.locator('.terrain use').evaluate(node => node instanceof SVGUseElement && node.getBBox().width)).toBe(800)
 
@@ -66,7 +82,7 @@ test('home keeps the terrain clear of the copy as the layout reflows', async ({ 
 for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/skills/merge-into-release/', '/ecosystem/', '/workflow/', '/changelog/']) {
   test(`${route} is accessible and fits the viewport`, async ({ page }) => {
     await expectAccessibleRoute(page, route)
-    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 }
 

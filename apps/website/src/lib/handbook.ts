@@ -3,17 +3,11 @@ import { readCatalog } from '@santi020k/way/catalog'
 import changelog from '../../../../packages/way/CHANGELOG.md?raw'
 
 import { navigation } from './navigation'
+import { parseSkill } from './skill'
 
 const files = import.meta.glob<string>('../../../../skills/*/SKILL.md', { eager: true, query: '?raw', import: 'default' })
 
-export const skills = Object.values(files).map(source => {
-  const title = /^name: (.+)$/mu.exec(source)?.[1]
-  const description = /^description: (.+)$/mu.exec(source)?.[1]
-
-  if (!title || !description) throw new Error('Missing skill metadata')
-
-  return { title, description, href: `/skills/${title}/`, meta: 'Skill', source }
-}).sort((left, right) => left.title.localeCompare(right.title))
+export const skills = Object.values(files).map(parseSkill).sort((left, right) => left.title.localeCompare(right.title))
 
 export const tools = ([
   ['Interface', 'Lumen', 'Build accessible controls for the web and native apps.'],

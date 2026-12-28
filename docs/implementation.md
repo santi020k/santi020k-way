@@ -44,11 +44,15 @@ Lumen and Theme sites. Keep 44px link targets, visible current-route cues, and r
 Run `pnpm check:spelling` for Tilde. Review unfamiliar words in context before adding them to
 `tilde.toml`. Scope code identifiers to the files that need them.
 
-The website runs `santi-og generate` before development and production builds. The shared layout
-uses one 1200 × 630 PNG with page-specific titles and descriptions. Change the card in
-`apps/website/og.config.mjs`. Turbo caches the image and its manifest together. Only the image
-goes into the public site. After building, run `pnpm check:website` to check the card for drift
-and run Astro Doctor. Warnings fail the check. Both checks run in `pnpm check`.
+The website runs `santi-og generate` before development and production builds. Each standard and
+skill gets a 1200 × 630 preview. Other pages share the handbook image. Configure cards and icons in
+`apps/website/og.config.mjs`. Turbo caches the generated assets and private route manifest together.
+Site resolves the image for each route and OG renders the head and structured data.
+
+The sitemap and `llms.txt` use the same pages as search, excluding fragment links. Robots points
+to the sitemap index, which lists the existing `/sitemap.xml`. Run `pnpm check:website` for preview
+drift and Astro Doctor, then `pnpm check:artifacts` for Site's built route audit. Both run in
+`pnpm check`. The browser tests use Site's route contract with axe.
 
 Astro loads the Markdown files named by the catalog as a content collection. Its Markdown
 processor removes the Markdown title because the layout provides it, and resolves local guide links.

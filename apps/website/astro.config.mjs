@@ -2,14 +2,14 @@ import { unified } from '@astrojs/markdown-remark'
 import { santiSite } from '@santi020k/site/astro'
 import { defineConfig } from 'astro/config'
 
-import { handbookMarkdown } from './src/lib/markdown-links.ts'
+import { handbookMarkdown, handbookTables } from './src/lib/markdown-links.ts'
 
 export default defineConfig({
   site: 'https://way.santi020k.com',
   trailingSlash: 'always',
   output: 'static',
   integrations: [santiSite()],
-  markdown: { processor: unified({ remarkPlugins: [handbookMarkdown] }) },
+  markdown: { processor: unified({ remarkPlugins: [handbookMarkdown], rehypePlugins: [handbookTables] }) },
   vite: {
     build: {
       // Share one cacheable stylesheet across the static handbook routes.

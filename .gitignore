@@ -19,3 +19,5 @@ apps/website/public/downloads/
 apps/website/public/sources/
 apps/website/public/og/
 apps/website/.og-cache.json
+apps/website/public/icons/
+apps/website/.og-routes.json

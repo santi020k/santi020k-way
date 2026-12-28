@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://way.santi020k.com/sitemap.xml

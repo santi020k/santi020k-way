@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { auditBuiltSite } from '@santi020k/site/verify'
+
 import { readCatalog } from '../packages/way/dist/catalog.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -26,17 +28,25 @@ for (const [index, entry] of catalog.entries.entries()) {
 }
 
 const site = join(root, 'apps/website/dist')
-const preview = await readFile(join(site, 'og/handbook.png'))
+const siteUrl = 'https://way.santi020k.com'
+const llms = await readFile(join(site, 'llms.txt'), 'utf8')
+const icons = JSON.parse(await readFile(join(site, 'icons/site.webmanifest'), 'utf8')).icons
 
-assert.equal(preview.toString('hex', 0, 8), '89504e470d0a1a0a', 'Expected a PNG social preview')
-assert.equal(preview.readUInt32BE(16), 1200)
-assert.equal(preview.readUInt32BE(20), 630)
+assert.ok(icons.some(icon => icon.purpose === 'maskable'))
+await Promise.all(icons.map(icon => readFile(join(site, 'icons', icon.src))))
 
 const searchIndex = JSON.parse(await readFile(join(site, 'search.json'), 'utf8'))
 const sitemap = await readFile(join(site, 'sitemap.xml'), 'utf8')
 const errorPage = await readFile(join(site, '404.html'), 'utf8')
 
-assert.match(errorPage, /name="robots" content="noindex"/u)
+const audit = await auditBuiltSite({
+  distDir: site, siteUrl, requireLlmsTxt: true, requireAppleTouchIcon: true,
+  requiredRoutes: [...new Set(searchIndex.map(item => item.href.split('#')[0])), '/404.html']
+})
+
+assert.deepEqual(audit.findings, [])
+assert.match(errorPage, /name="robots" content="noindex\b/u)
+assert.ok(!errorPage.includes('rel="canonical"'))
 assert.ok(!sitemap.includes('/404/'))
 
 const skillNames = await readdir(join(root, 'skills'))
@@ -60,9 +70,19 @@ await Promise.all(searchIndex.map(async item => {
   const schema = /<script type="application\/ld\+json">(.+?)<\/script>/su.exec(page)
 
   assert.ok(schema, route)
-  assert.ok(JSON.parse(schema[1])['@graph'].length >= 3, route)
+  const graph = JSON.parse(schema[1])['@graph']
+  const article = /^\/(skills|standards)\/[^/]+\/$/u.test(route)
+  const path = article ? `og${route.slice(0, -1)}.png` : 'og/handbook.png'
+  const image = `${siteUrl}/${path}`
+  const preview = await readFile(join(site, path))
 
-  const image = 'https://way.santi020k.com/og/handbook.png'
+  assert.ok(llms.includes(`(${siteUrl}${route})`), route)
+  assert.ok(graph.length >= 3, route)
+  if (article) assert.ok(graph.some(node => node['@type'] === 'TechArticle'), route)
+  if (route !== '/') assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'), route)
+  assert.equal(preview.toString('hex', 0, 8), '89504e470d0a1a0a', route)
+  assert.equal(preview.readUInt32BE(16), 1200)
+  assert.equal(preview.readUInt32BE(20), 630)
 
   assert.ok(page.includes(`property="og:image" content="${image}"`), `Missing Open Graph preview on ${route}`)
   assert.ok(page.includes(`name="twitter:image" content="${image}"`), `Missing X preview on ${route}`)
