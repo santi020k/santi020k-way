@@ -147,11 +147,14 @@ when extracted inside another repository, and explicit setup refuses a non-root 
 invoking Quality, so an enclosing repository's hooks cannot be claimed accidentally.
 Installer tests use temporary physical directories and fake tools, never live agent homes.
 
-The workspace uses the published 5.0 CLI with explicit settings. `pnpm exec quality check`
-requires Actionlint alongside the repository check. The workspace loads Pawl through ESLint,
-runs Tilde in the fast gate and runs Astro and OG through its type and site checks. The Quality
-adapters leave those commands to the workspace. `pnpm exec quality hooks run pre-pull` checks
+The workspace extends `@santi020k/way@1` from Quality 5.1.0. It inherits the required stack,
+Actionlint and the pre-pull whitespace check. Local hooks keep Commitprompt validation and the
+workspace pre-commit and pre-push commands. Run `pnpm exec quality hooks run pre-pull` to check
 whitespace without fetching. Only `quality pull` dispatches that step before a pull.
+
+The standalone Pawl task is off because ESLint loads the workspace policy. The `reported` setting
+leaves Astro, OG and Tilde checks to `pnpm check`. Use `pnpm exec quality check --dry-run` to
+confirm the plan contains just Actionlint and the repository check.
 
 ### Shared Quality policy
 
@@ -159,7 +162,7 @@ Quality owns the [bundled Way preset](https://github.com/santi020k/quality/blob/
 The copy in `packages/way/quality/santi020k.yml` records the original v1 policy.
 Update the built-in policy in Quality. A Way website deployment or npm release cannot change it.
 Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
-Before adopting the preset here, verify the npm release and the commit behind its Git tag.
+Before upgrading Quality here, verify the npm release and the commit behind its Git tag.
 Update the exact dependency, lockfile, version marker, readiness policy, all four Action references
 and the independent version and commit in `scripts/lib/incremental-ci.test.mjs` together.
 Keep the Commitprompt override and compare the effective hooks and checks before and after migration.
@@ -173,7 +176,7 @@ Quality reads `node_modules/@team/quality-preset/quality.yml` without running a 
 Install locked dependencies before checks in CI. Review hooks and commands as executable code.
 Use one base, keep deployment settings in the repository, and omit `extends` from the package.
 
-With Quality 5.1, run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
+With Quality 5.1, run `quality config simplify --extends @santi020k/way@1 --compact` **before** editing an existing
 repository. Review the preview against the original file, including comments, then compare
 `quality config show` before and after adoption. For a new project, start with
 `version: 1` and `extends: "@santi020k/way"`. Quote the name in YAML. The original `santi020k@1` alias still works. Add `profile: recommended` separately to enable

@@ -1,32 +1,21 @@
 # yaml-language-server: $schema=https://quality.santi020k.com/quality.schema.json
 version: 1
-stack:
-  required: [quality, pawl, commitprompt, tilde, og, lumen, astro-doctor]
+extends: '@santi020k/way@1'
 tools:
-  actionlint: { enabled: true, required: true }
-  # pnpm check runs these through typecheck, check:website and check:spelling.
-  astro-check: { enabled: true, required: true, check: false }
-  santi-og: { enabled: true, required: true, check: false }
-  tilde: { enabled: true, required: true, check: false }
+  # pnpm check owns these through typecheck, check:website and check:spelling.
+  astro-check: reported
+  santi-og: reported
+  tilde: reported
 tasks:
-  # The workspace already loads Pawl through ESLint and runs Prettier separately.
-  repository-check:
-    { name: Repository check (check), command: pnpm, args: [run, check] }
+  # ESLint already loads the workspace Pawl policy.
+  pawl: off
+  repository-check: { name: Repository check (check), run: [pnpm, run, check] }
 hooks:
   commit-msg:
-    steps:
-      - name: Validate commit message
-        command: pnpm
-        args: [exec, commitprompt, validate, --input]
-        pass_hook_args: true
+    - name: Validate commit message
+      run: [pnpm, exec, commitprompt, validate, --input]
+      pass_hook_args: true
   pre-commit:
-    steps:
-      - { name: Validate source, command: pnpm, args: [run, pre-commit] }
+    - { name: Validate source, run: [pnpm, run, pre-commit] }
   pre-push:
-    steps:
-      - { name: Verify repository, command: pnpm, args: [run, pre-push] }
-  pre-pull:
-    steps:
-      - name: Check local changes for whitespace errors
-        command: git
-        args: [diff, --check, HEAD, --]
+    - { name: Verify repository, run: [pnpm, run, pre-push] }

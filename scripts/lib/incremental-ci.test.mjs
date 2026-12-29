@@ -67,7 +67,7 @@ test('readiness tracks the pinned toolchain and stable required jobs', () => {
 
   assert.equal(pins.length, 4)
   // Verify the peeled release tag independently of the workflow's version comments.
-  const release = { version: '5.0.0', commit: 'cf8143f33e8117b7e55841585482730824817a73' }
+  const release = { version: '5.1.0', commit: 'beb2498b9d447eb992ceb3f96f4f919037ec32e9' }
 
   assert.equal(version, release.version)
   for (const pin of pins) assert.equal(pin, release.commit)

@@ -104,3 +104,21 @@ test('the native gate blocks cancelled plans, failed checks and unexpected skips
   await assert.rejects(gate(false, 'skipped', 'failure'))
   await assert.rejects(gate(false, 'skipped', 'success', 'cancelled'))
 })
+
+test('the bundled Way preset preserves the workspace checks and hook arguments', async () => {
+  const { stdout } = await run(process.execPath, ['node_modules/@santi020k/quality/bin/quality.js', 'config', 'show', '--format', 'json'])
+  const { config, extends: preset } = JSON.parse(stdout)
+
+  assert.deepEqual(preset, { preset: '@santi020k/way@1', source: null })
+  assert.equal(config.tools.actionlint.required, true)
+  assert.equal(config.tasks.pawl.enabled, false)
+  for (const tool of ['astro-check', 'santi-og', 'tilde']) assert.equal(config.tools[tool].check, false)
+
+  const { hooks } = config
+  const commands = event => hooks[event].steps.map(step => [step.command, ...step.args])
+
+  assert.deepEqual(commands('pre-pull'), [['git', 'diff', '--check', 'HEAD', '--']])
+  assert.deepEqual(commands('commit-msg'), [['pnpm', 'exec', 'commitprompt', 'validate', '--input']])
+  assert.equal(hooks['commit-msg'].steps[0].pass_hook_args, true)
+  for (const event of ['pre-commit', 'pre-push']) assert.deepEqual(commands(event), [['pnpm', 'run', event]])
+})
