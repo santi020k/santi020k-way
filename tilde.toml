@@ -27,3 +27,11 @@ words = ["modelcontextprotocol"]
 [[overrides]]
 files = ["apps/website/wrangler.jsonc"]
 words = ["ratelimits"]
+
+[[overrides]]
+files = ["installer/diagnostics.mjs"]
+words = ["pubspec", "Procfile", "testflight", "notar"]
+
+[[overrides]]
+files = ["installer/starters.mjs"]
+words = ["xcuserstate"]

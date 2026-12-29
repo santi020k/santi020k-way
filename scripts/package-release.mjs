@@ -69,7 +69,13 @@ await Promise.all(['.agents', 'santi020k-way/.codex-plugin'].map(path => cp(new 
 
 await mkdir(installer)
 
-await Promise.all(['installer/way.mjs', 'installer/README.md', 'LICENSE', 'templates/AGENTS.md', 'templates/CLAUDE.md'].map(path => cp(new URL(path, root), new URL(basename(path), installer))))
+const installerSources = [
+  'installer/way.mjs', 'installer/starters.mjs', 'installer/manifest.mjs',
+  'installer/doctor.mjs', 'installer/diagnostics.mjs', 'installer/dashboard.mjs',
+  'installer/README.md', 'LICENSE', 'templates/AGENTS.md', 'templates/CLAUDE.md'
+]
+
+await Promise.all(installerSources.map(path => cp(new URL(path, root), new URL(basename(path), installer))))
 
 await cp(new URL('santi020k-way/skills/', marketplace), new URL('skills/', installer), { recursive: true })
 
