@@ -60,7 +60,27 @@ The changelog uses the same processor.
 
 `@santi020k/site` 1.1.0 splits Lumen phone metadata into a separate file through `santiSite()` from
 `@santi020k/site/astro`. Way keeps its static output and shared stylesheet. Wrangler serves
-static assets without a Worker entry point. Evaluate Edge if the site adds request handling or bindings.
+the built assets and runs `packages/mcp/src/worker.ts` first on the MCP and domain verification routes.
+The Worker embeds the validated catalog, supports three read-only tools and uses a rate limit binding.
+It has no repository access. The retired 0.2 local server is separate from this hosted endpoint.
+After deployment, verify the public tools as well as the static routes and revision.
+
+## Project setup and diagnostics
+
+The npm archive includes the installer modules, starter instructions and packaged skills. The CLI
+uses only Node built-ins. `installer/way.mjs` installs skills and starter files and records managed
+file digests. [The manifest](../installer/README.md#manifest-schema) is project-local. Compare
+checksums before replacing managed files. Preserve edits and keep templates from a starter under
+project ownership. Run installation tests in temporary physical projects.
+
+`installer/diagnostics.mjs` checks root markers, skills, agent instructions, Quality settings,
+package scripts and workflow names. These are static indicators. No package script runs.
+`installer/doctor.mjs` scans one project or immediate non-hidden Git directories and compares
+snapshots by folder name and check ID. Keep the workspace and names stable. A renamed project
+counts as absent and a new project. A review becomes resolved only when that check passes.
+The dashboard excludes skipped checks from the percentage and shows review items first.
+Reports use new files with private permissions and stay local. The website builds a fictional
+example through the same renderer. Never copy a workspace report into the public assets.
 
 ## Global configuration ownership
 

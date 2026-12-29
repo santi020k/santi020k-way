@@ -1,6 +1,12 @@
 {
   "scenarios": [
     {
+      "name": "report renderer changes the handbook example",
+      "changed": ["installer/dashboard.mjs"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
       "name": "README follow-up reuses browser evidence",
       "changed": ["README.md"],
       "run": ["repository"],

@@ -31,6 +31,9 @@ const install = (host: 'codex' | 'claude') => {
       Install Way with one command, choose a single skill or add a native
       plugin. The Quality preset and shared checkout are optional.
     </p>
+    <a class="text-action" href="/projects/">
+      Choose a starter or check repository health <Icon name="arrow-right" />
+    </a>
   </header>
   <div class="guide-steps">
     <section>
@@ -109,16 +112,26 @@ const install = (host: 'codex' | 'claude') => {
         ]}
       />
       <p>
-        To remove a project install, delete only the paths reported as added.
-        Save custom edits first. To upgrade, rerun the installer after removal.
-        Manage native plugins in your assistant.
+        For project installs, preview changes with <code>npx @santi020k/way upgrade --dry-run</code>.
+        Review any local edits before upgrading. Manage native plugins in your assistant.
+        To uninstall, remove only files Way added after saving your edits.
+      </p>
+    </section>
+    <section>
+      <span class="row-number">Directory plugins</span>
+      <h2>Look up a standard</h2>
+      <p>
+        The Codex directory edition uses the public, read-only MCP endpoint at
+        <code>https://way.santi020k.com/mcp</code>. Try “Find Way guidance on keyboard
+        navigation.” Use generic topics and keep code, paths and personal information
+        local. The Claude directory edition supplies three instruction-only skills.
       </p>
     </section>
     <details id="migration">
       <summary>Upgrading from 0.2?</summary>
       <p>
-        Version 0.3 retires the old setup CLI and MCP server. Back up your
-        customized instructions privately. Remove the Way MCP entry and only the
+        Version 0.3 retired the old setup CLI and local MCP server. Back up your
+        customized instructions privately. Remove the old local Way MCP entry and only the
         block created by <code>way setup</code>. Keep unrelated settings, then
         choose the installation method that suits your project.
       </p>

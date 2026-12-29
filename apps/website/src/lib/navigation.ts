@@ -6,6 +6,7 @@ export const navigation = [
   { href: '/workflow/', label: 'Git workflow', description: 'Follow a task from branch to release.' },
   { href: '/ecosystem/', label: 'Ecosystem', description: 'Libraries and tools by purpose.' },
   { href: '/architecture/', label: 'Architecture', description: 'How the catalog, plugins and website fit together.' },
+  { href: '/projects/', label: 'Project guide', description: 'Choose a starter and track repository health.' },
   { href: '/changelog/', label: 'Changelog', description: 'Release notes and migration steps.' }
 ]
 

@@ -22,7 +22,7 @@ Santiago-owned projects—available to Codex, Claude Code, and people from the s
 Read the guides at [way.santi020k.com](https://way.santi020k.com), explore the
 [public source](https://github.com/santi020k/santi020k-way), or download the agent plugins
 from [GitHub Releases](https://github.com/santi020k/santi020k-way/releases).
-Publication and deployment follow the [release plan](docs/release-v0.3.0.md).
+Publication and deployment follow the [release plan](docs/release-v0.4.0.md).
 
 Search the handbook with Cmd or Ctrl + K. Browse the [skills](https://way.santi020k.com/skills/),
 [ecosystem](https://way.santi020k.com/ecosystem/), [Git workflow](https://way.santi020k.com/workflow/)
@@ -41,7 +41,7 @@ map into the detailed standards. Repository-specific decisions keep their own sc
 
 ## Install Way in a project
 
-From the project root with Node 22.23.4 or later, run this after the 0.3.0 npm release.
+From the project root with Node 22.23.4 or later, run this after the 0.4.0 npm release.
 
 ```sh
 npx @santi020k/way
@@ -60,26 +60,67 @@ npx @santi020k/way list
 npx @santi020k/way codex way-review
 ```
 
-To uninstall, save your edits and remove only the paths reported as added.
-For an upgrade, rerun the installer after removal. Once GitHub Release v0.3.0 is available,
+### Choose a starting point
+
+Use the [project guide](https://way.santi020k.com/projects/) to choose a starter and walk through
+a change. For an existing repository, inspect it first. After publication you can run the following
+commands with npx. For a local preview, run `pnpm build && pnpm package:release` here and
+replace `npx @santi020k/way` with `node /path/to/way/dist/installer/way.mjs` in a temporary project.
+
+```sh
+npx @santi020k/way doctor
+npx @santi020k/way init website --dry-run
+npx @santi020k/way init website
+npx @santi020k/way upgrade --dry-run
+```
+
+Choose `library`, `website`, `service` or `native`. Use `--print AGENTS.md` with a starter
+to review its instructions. Commit `.way/manifest.json` with the added files.
+After reviewing the preview, run `npx @santi020k/way upgrade` to update matching managed copies.
+Keep customized files and compare conflicts manually. See the [installer guide](installer/README.md)
+for legacy projects and [migration notes](docs/release-v0.4.0.md). To uninstall, save edits
+and remove only the paths reported as added and the Way manifest.
+
+### Check a workspace
+
+From a private reports folder, point at a directory containing Git repositories.
+Run the second command after addressing findings.
+
+```sh
+npx @santi020k/way doctor --workspace ../projects --save first.json
+npx @santi020k/way doctor --workspace ../projects --compare first.json --save next.json --dashboard health.html
+```
+
+Open `health.html` locally to filter projects and review fixes. Use new filenames for each
+snapshot. Reports include repository names and should stay private. Pass `--json` for structured
+output or `--check` to exit with status 1 on review findings. Invalid input exits with status 2.
+See the [fictional example](https://way.santi020k.com/downloads/example.html).
+
+### GitHub installation
+
+Once GitHub Release v0.4.0 is available,
 you can also install without the npm registry.
 
 ```sh
-npx --package=https://github.com/santi020k/santi020k-way/releases/download/v0.3.0/santi020k-way-0.3.0.tgz way
+npx --package=https://github.com/santi020k/santi020k-way/releases/download/v0.4.0/santi020k-way-0.4.0.tgz way
 ```
 
 ### Native plugins
 
 For use across projects, choose a native marketplace instead of copying project skills.
-These commands use the built marketplace tag published with v0.3.0.
+These commands use the built marketplace tag published with v0.4.0.
 
 ```sh
 # Codex
-codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v0.3.0 && codex plugin add santi020k-way@santi020k-way
+codex plugin marketplace add santi020k/santi020k-way --ref marketplace-v0.4.0 && codex plugin add santi020k-way@santi020k-way
 
 # Claude Code
-claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.3.0 && claude plugin install santi020k-way@santi020k-way
+claude plugin marketplace add santi020k/santi020k-way#marketplace-v0.4.0 && claude plugin install santi020k-way@santi020k-way
 ```
+
+The separate Codex directory plugin queries the [public MCP Worker](packages/mcp/README.md).
+Send only generic engineering topics. The Claude directory edition supplies three instruction-only
+skills. Local marketplace archives include the catalog for offline use.
 
 ## Use the Quality preset
 
@@ -116,7 +157,7 @@ skip automatic setup. Resolve any conflicts with existing hook managers before i
 On pull requests, [Check](docs/implementation.md#incremental-checks) can reuse recent code and browser results
 when its inputs are unchanged. Release publication and automatic website deployment from `main`
 always require full validation. Production deployment uses the protected `production`
-environment and Infisical OIDC; see the [release plan](docs/release-v0.3.0.md) for setup and recovery.
+environment and Infisical OIDC; see the [release plan](docs/release-v0.4.0.md) for setup and recovery.
 
 ## Link a persistent checkout
 
@@ -191,6 +232,8 @@ It never pushes, rewrites commits or forces a removal. The
 | `packages/way/`       | `@santi020k/way`: the typed catalog that the plugins and the website read      |
 | `instructions/`       | The short rules that every agent on the computer loads                         |
 | `skills/`             | Focused workflows for build, review, release and merging into a release branch |
+| `installer/`          | Project setup, diagnostics, offline dashboard and managed skill upgrades       |
+| `packages/mcp/`       | Stateless read-only toolkit for the public handbook                            |
 | `packages/plugin/`    | Generated Codex and Claude marketplace distributions                           |
 | `apps/website/`       | Astro documentation site using Lumen and Theme                                 |
 | `docs/`, `templates/` | Existing engineering standards, reusable templates and release guidance        |
