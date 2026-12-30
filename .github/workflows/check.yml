@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - name: Select checks and verify earlier results
         id: plan
-        uses: santi020k/quality/actions/incremental-ci@beb2498b9d447eb992ceb3f96f4f919037ec32e9 # v5.1.0
+        uses: santi020k/quality/actions/incremental-ci@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
   repository:
     needs: plan
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up the pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@beb2498b9d447eb992ceb3f96f4f919037ec32e9 # v5.1.0
+        uses: santi020k/quality/actions/setup-pnpm@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
         with:
           node-version: 22.x
       - run: pnpm check:fast
@@ -57,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up the pnpm workspace
-        uses: santi020k/quality/actions/setup-pnpm@beb2498b9d447eb992ceb3f96f4f919037ec32e9 # v5.1.0
+        uses: santi020k/quality/actions/setup-pnpm@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
         with:
           node-version: 22.x
           playwright-browsers: chromium
@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Verify all required checks
-        uses: santi020k/quality/actions/incremental-ci@beb2498b9d447eb992ceb3f96f4f919037ec32e9 # v5.1.0
+        uses: santi020k/quality/actions/incremental-ci@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
         with:
           command: gate
           needs: ${{ toJSON(needs) }}

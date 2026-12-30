@@ -124,7 +124,7 @@ skills. Local marketplace archives include the catalog for offline use.
 
 ## Use the Quality preset
 
-Quality 5.1 bundles the Way policy. This workspace uses version 1 of that preset.
+Quality 5.2 bundles the Way policy. This workspace uses version 1 of that preset.
 To use it in another project, add `extends: "@santi020k/way@1"` to a new
 `quality.yml` with `version: 1`. The agent installer is optional and cannot override
 the bundled policy. To use a team's installed package instead, select
@@ -148,8 +148,8 @@ Browser tests start their own preview at `http://127.0.0.1:4329`; set `WAY_TEST_
 port when running concurrent worktrees. An existing server is never reused.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
-The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v5.1.0)
-5.1.0 for hooks and CI. Run `pnpm hooks:install` to reinstall hooks and `pnpm exec quality hooks status`
+The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v5.2.0)
+5.2.0 for hooks and CI. Run `pnpm hooks:install` to reinstall hooks and `pnpm exec quality hooks status`
 to inspect them. Pre-commit checks policy, lint, types and formatting without rewriting staged files.
 Commit-msg validates Commitprompt conventions and pre-push runs `pnpm verify`. CI and source archives
 skip automatic setup. Resolve any conflicts with existing hook managers before installing.

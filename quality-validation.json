@@ -10,6 +10,8 @@
     "turbo.json",
     "tsconfig.json",
     "scripts/install-quality-hooks.mjs",
+    "scripts/check-fast.mjs",
+    "scripts/parallel-hooks.mjs",
     "apps/website/",
     "packages/way/",
     "standards/",

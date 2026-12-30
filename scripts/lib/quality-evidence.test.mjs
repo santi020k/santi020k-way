@@ -115,6 +115,11 @@ test('the bundled Way preset preserves the workspace checks and hook arguments',
   for (const tool of ['astro-check', 'santi-og', 'tilde']) assert.equal(config.tools[tool].check, false)
 
   const { hooks } = config
+  assert.equal(hooks['pre-push'].expose_push_range, true)
+  assert.deepEqual(config.tasks.code.depends_on, ['fast'])
+  assert.deepEqual(config.tasks['workspace-build'].depends_on, ['code'])
+  for (const task of ['website', 'artifacts']) assert.deepEqual(config.tasks[task].depends_on, ['workspace-build'])
+
   const commands = event => hooks[event].steps.map(step => [step.command, ...step.args])
 
   assert.deepEqual(commands('pre-pull'), [['git', 'diff', '--check', 'HEAD', '--']])

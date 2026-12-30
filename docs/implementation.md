@@ -167,14 +167,26 @@ when extracted inside another repository, and explicit setup refuses a non-root 
 invoking Quality, so an enclosing repository's hooks cannot be claimed accidentally.
 Installer tests use temporary physical directories and fake tools, never live agent homes.
 
-The workspace extends `@santi020k/way@1` from Quality 5.1.0. It inherits the required stack,
+The workspace extends `@santi020k/way@1` from Quality 5.2.0. It inherits the required stack,
 Actionlint and the pre-pull whitespace check. Local hooks keep Commitprompt validation and the
 workspace pre-commit and pre-push commands. Run `pnpm exec quality hooks run pre-pull` to check
 whitespace without fetching. Only `quality pull` dispatches that step before a pull.
 
 The standalone Pawl task is off because ESLint loads the workspace policy. The `reported` setting
 leaves Astro, OG and Tilde checks to `pnpm check`. Use `pnpm exec quality check --dry-run` to
-confirm the plan contains just Actionlint and the repository check.
+inspect Actionlint and the five stages of the repository check. The fast checks precede code
+validation and the workspace build. Website and artifact checks require that build. If a check
+fails, `pnpm exec quality check --jobs 1 --format agent` suggests a focused rerun that includes
+its prerequisites. Follow the complete `--only` list so generated files are available.
+
+The fast group uses one worker and returns a failure after all four independent checks finish.
+During a local pre-push, only a successful offline planner fixture run can be reused for ten
+minutes. It reads the tracked workflow, configuration, graph and fixtures. Changes under
+`apps/`, `packages/`, `docs/` and `tests/` alone leave those inputs unchanged. An unknown push
+range, dirty tree or missing runtime identity forces live checks. Policy, spelling, formatting,
+code, builds, browser tests and packaging always run on push. CI never reads this local cache.
+Regenerate the reviewed helper with `pnpm exec quality hooks parallel-helper > scripts/parallel-hooks.mjs`
+and inspect the diff when upgrading Quality.
 
 ### Shared Quality policy
 
@@ -183,7 +195,8 @@ The copy in `packages/way/quality/santi020k.yml` records the original v1 policy.
 Update the built-in policy in Quality. A Way website deployment or npm release cannot change it.
 Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
 Before upgrading Quality here, verify the npm release and the commit behind its Git tag.
-Update the exact dependency, lockfile, version marker, readiness policy, all four Action references
+After installing the new CLI, preview `pnpm exec quality stack update quality --dry-run`. It includes
+the exact Quality pin in the readiness policy. Update the dependency, lockfile, version marker, policy, all four Action references
 and the independent version and commit in `scripts/lib/incremental-ci.test.mjs` together.
 Keep the Commitprompt override and compare the effective hooks and checks before and after migration.
 
