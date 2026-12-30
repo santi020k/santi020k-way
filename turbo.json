@@ -1,4 +1,6 @@
 {
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "250MB",
   "$schema": "https://turborepo.dev/schema.json",
   "agentGuidance": false,
   "globalDependencies": [
