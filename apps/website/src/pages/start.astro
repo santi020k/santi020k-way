@@ -51,6 +51,7 @@ const install = (host: 'codex' | 'claude') => {
       </p>
       <details>
         <summary>Install from GitHub if npm is unavailable</summary>
+        <p>Use this command once <a href={releases}>GitHub Releases</a> lists v{version}.</p>
         <Code
           variant="block"
           copy
@@ -92,7 +93,7 @@ const install = (host: 'codex' | 'claude') => {
       <h2>Use Way across projects</h2>
       <p>
         Choose this alternative to the project install for skills managed by
-        your agent. The marketplace points to version {version} on GitHub.
+        your agent. These commands require the <code>marketplace-v{version}</code> tag on GitHub.
       </p>
       <CodeTabs
         ariaLabel="Plugin installation commands"
@@ -113,6 +114,7 @@ const install = (host: 'codex' | 'claude') => {
       />
       <p>
         For project installs, preview changes with <code>npx @santi020k/way upgrade --dry-run</code>.
+        The <code>upgrade</code> command requires Way 0.4 or later.
         Review any local edits before upgrading. Manage native plugins in your assistant.
         To uninstall, remove only files Way added after saving your edits.
       </p>

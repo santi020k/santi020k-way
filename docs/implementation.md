@@ -117,7 +117,7 @@ Astro rules. The catalog builds with TypeScript 7. Astro uses the TypeScript 6 c
 formats code. Prettier checks documents, JSON, YAML and CSS. The policy's style matches Prettier's
 current output.
 
-Lumen Astro 7.1 supplies interactive primitives, the Dots texture and Geist typography.
+Lumen Astro 7.2 supplies interactive primitives, the Dots texture and Geist typography.
 The unlayered Theme stylesheet supplies light and dark colors for both Lumen and the site,
 plus Inter for the wordmark. The skill list reads repository SKILL.md metadata at build time.
 The changelog renders packages/way/CHANGELOG.md. The search dialog loads the generated

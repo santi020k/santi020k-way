@@ -145,7 +145,9 @@ pnpm dev
 The website opens at `http://127.0.0.1:4328`. Run `pnpm check` for repository validation or
 `pnpm verify` for the full CI/pre-push gate, including browser tests and release packaging.
 Browser tests start their own preview at `http://127.0.0.1:4329`; set `WAY_TEST_PORT` to an unused
-port when running concurrent worktrees. An existing server is never reused.
+port when running concurrent worktrees. An existing server is never reused. Set `WAY_TEST_WORKERS`
+to a positive integer to cap parallel browser workers on a loaded machine, including during
+`pnpm verify` and pre-push. Playwright uses its default when the variable is unset.
 Install Chromium first with `pnpm exec playwright install chromium`.
 
 The frozen install supplies [Quality CLI](https://github.com/santi020k/quality/releases/tag/v5.2.0)
