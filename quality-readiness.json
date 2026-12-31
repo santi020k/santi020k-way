@@ -13,6 +13,6 @@
   "tools": [
     { "name": "node", "version": "22", "compare": "major" },
     { "name": "pnpm", "version": "10.34.3", "compare": "exact" },
-    { "name": "quality", "version": "5.0.0", "compare": "exact" }
+    { "name": "quality", "version": "5.2.0", "compare": "exact" }
   ]
 }

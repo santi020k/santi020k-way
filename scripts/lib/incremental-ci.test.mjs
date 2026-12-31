@@ -30,11 +30,45 @@ test('the required check gates fresh archives and selected browser checks', () =
 
   assert.deepEqual(jobs.check.steps[0].with, { command: 'gate', needs: '${{ toJSON(needs) }}' })
 
-  for (const [id, { node }] of Object.entries(config.jobs)) {
-    const { command, args } = graph.nodes[node]
+  assert.equal(config.baseFromRunName, true)
+  assert.ok(workflow['run-name'].endsWith('base ${{ github.event.pull_request.base.sha }}'))
+  assert.equal(jobs.plan.outputs.steps, '${{ steps.plan.outputs.steps }}')
+  assert.equal(jobs.repository.steps.at(-2).if, "toJSON(fromJSON(needs.plan.outputs.steps).repository.code) != 'false'")
 
-    assert.deepEqual([command, ...args], ['pnpm', 'run', `ci:${id}`])
-
-    assert.ok(jobs[id].steps.some(step => step.run === `pnpm ci:${id}`))
+  for (const [id, step] of Object.entries(config.jobs.repository.steps)) {
+    assert.equal(step.node, id === 'fresh' ? 'repository' : id)
+    assert.equal(jobs.repository.steps.filter(item => item.name === step.name).length, 1)
   }
+
+  assert.equal(config.jobs.browser.node, 'browser')
+  for (const [id, node] of Object.entries(graph.nodes)) {
+    const script = id === 'repository' ? 'fresh' : id
+    const flags = id === 'browser' ? ['--workers=1'] : []
+
+    assert.deepEqual([node.command, ...node.args], ['pnpm', 'run', `ci:${script}`, ...flags])
+  }
+})
+
+test('readiness tracks the pinned toolchain and stable required jobs', () => {
+  const policy = JSON.parse(read('quality-readiness.json'))
+  const manifest = JSON.parse(read('package.json'))
+  const version = manifest.devDependencies['@santi020k/quality']
+
+  assert.equal(read('.quality-version').trim(), version)
+  assert.equal(policy.tools.find(tool => tool.name === 'quality').version, version)
+  assert.equal(policy.workflow.path, `.github/workflows/${config.workflow}`)
+  assert.equal(policy.workflow.name, workflow.name)
+  assert.deepEqual(policy.jobs.map(job => job.name), ['repository', 'check'])
+  assert.equal(policy.max_evidence_age_hours, config.maxAgeHours ?? 4)
+
+  const pins = Object.values(jobs).flatMap(job => job.steps)
+    .map(step => step.uses).filter(action => action?.startsWith('santi020k/quality/'))
+    .map(action => action.split('@')[1])
+
+  assert.equal(pins.length, 4)
+  // Verify the peeled release tag independently of the workflow's version comments.
+  const release = { version: '5.2.0', commit: '0208a18d1c9c6fb01dcde37236b95e6468c95e11' }
+
+  assert.equal(version, release.version)
+  for (const pin of pins) assert.equal(pin, release.commit)
 })

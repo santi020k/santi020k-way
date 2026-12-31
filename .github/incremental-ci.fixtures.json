@@ -1,0 +1,85 @@
+{
+  "scenarios": [
+    {
+      "name": "report renderer changes the handbook example",
+      "changed": ["installer/dashboard.mjs"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "README follow-up reuses browser evidence",
+      "changed": ["README.md"],
+      "run": ["repository"],
+      "runUnits": ["repository.fresh"]
+    },
+    {
+      "name": "plugin package runs repository only",
+      "changed": ["packages/plugin/package.json"],
+      "run": ["repository"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "catalog source runs both jobs",
+      "changed": ["standards/catalog.json"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "skill change runs browser",
+      "changed": ["skills/way-review/SKILL.md"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "template change runs both jobs",
+      "changed": ["templates/AGENTS.md"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "website change runs both jobs",
+      "changed": ["apps/website/src/pages/index.astro"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "unclassified path runs both jobs",
+      "changed": ["unclassified/new-file.txt"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "incremental CI config runs both jobs",
+      "changed": [".github/incremental-ci.json"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "lockfile runs both jobs",
+      "changed": ["pnpm-lock.yaml"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "failed browser evidence retries",
+      "changed": ["README.md"],
+      "failed": ["browser"],
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh"]
+    },
+    {
+      "name": "expired browser evidence reruns",
+      "changed": ["README.md"],
+      "ageHours": 5,
+      "run": ["repository", "browser"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    },
+    {
+      "name": "retry failed code on README update",
+      "changed": ["README.md"],
+      "failedUnits": ["repository.code"],
+      "run": ["repository"],
+      "runUnits": ["repository.fresh", "repository.code"]
+    }
+  ]
+}

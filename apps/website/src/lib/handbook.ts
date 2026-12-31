@@ -31,6 +31,7 @@ const pageKeywords = new Map([
   ['/start/', 'Install setup migration upgrade pnpm run link Codex Claude Code Zed Antigravity plugins'],
   ['/workflow/', 'Git task start finish audit status worktree release branch'],
   ['/architecture/', 'Catalog Markdown plugin ownership decisions build'],
+  ['/projects/', 'doctor dashboard init upgrade starters project health adoption compare snapshot library service website native'],
   ['/changelog/', changelog]
 ])
 

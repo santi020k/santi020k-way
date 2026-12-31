@@ -1,9 +1,30 @@
 # Repository release audit
 
-Audit date: 2026-07-26. This is a historical sibling inventory, not current release evidence.
+## Local snapshot on 2026-12-29
 
-Way now uses the v0.1.0 Turborepo implementation and its own validation/release workflows;
-see [the release plan](release-v0.1.0.md). Sibling audit commands remain available separately.
+The four Way audits examined 32 direct Git directories, including the primary Way checkout.
+These counts describe local files at the time of the audit. A match is a prompt for review,
+not evidence of a hosted check, a tag or a deployment. Project names and individual reports stay local.
+
+| Audit               | Observed result                                                                                                          | Follow-up                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Release workflows   | 19 deployment only, 10 deployment with manual release, one deployment with tags, one with all three, one automation only | No Changesets action detected. Check each project's actual delivery workflow before drawing conclusions. |
+| Presentation        | 32 findings across root and package checks, including 11 missing README license sections                                 | Confirm licensing decisions with owners and fill in missing package metadata.                            |
+| Quality             | 19 policy markers present, 13 missing. No direct ESLint command findings                                                 | Check whether each project already inherits the policy before adding a local copy.                       |
+| Pull request titles | One match, one documented exemption, 30 missing or different                                                             | Compare the active provider and current equivalent checks before proposing changes.                      |
+
+Run the audits separately from the persistent checkout with `pnpm audit:releases`,
+`pnpm audit:presentation`, `pnpm audit:quality` and `pnpm audit:pull-requests`. The combined
+command stops at the first failure. The workflow classifier uses matching text and filenames.
+A reference to deployment in a workflow can be enough to match.
+
+For repeatable adoption tracking, run the packaged doctor against the same workspace each time.
+Use `--save` and `--compare` with separate snapshot files. Doctor checks project configuration
+and installed skills. Its results cover different questions from these four audits.
+
+## Historical inventory on 2026-07-26
+
+The rows below preserve the previous inventory and its release decisions.
 
 | Repository            | Release family                      | Gate and destination                                          | Standardization result                                                  |
 | --------------------- | ----------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- |

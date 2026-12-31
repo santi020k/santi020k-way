@@ -125,49 +125,106 @@ type ProjectKind = (typeof projectKinds)[number]
 const kindProfiles: Record<ProjectKind, { ids: string[]; terms: string[] }> = {
   library: {
     ids: ['packages', 'quality', 'release', 'presentation', 'architecture'],
-    terms: ['package', 'publication', 'api', 'readme', 'tests']
+    terms: ['package', 'changesets', 'publication', 'api', 'readme', 'tests']
   },
   website: {
     ids: ['design', 'packages', 'quality', 'release'],
-    terms: ['website', 'astro', 'accessibility', 'theme', 'deploy']
+    terms: [
+      'website',
+      'astro',
+      'accessibility',
+      'responsive',
+      'theme',
+      'deploy'
+    ]
   },
   native: {
     ids: ['release', 'quality', 'presentation'],
-    terms: ['native', 'tagged', 'artifacts', 'signing', 'tests']
+    terms: ['native', 'tagged', 'artifact', 'signing', 'notarization', 'tests']
   },
   service: {
     ids: ['architecture', 'release', 'quality', 'core'],
-    terms: ['service', 'contracts', 'deploy', 'security', 'data']
+    terms: ['service', 'contracts', 'deploy', 'migrations', 'security', 'data']
   },
   other: { ids: ['core'], terms: [] }
 }
 
-const weights = { title: 6, tags: 5, summary: 3, body: 1, bodyCap: 5 }
+const weights = {
+  title: 6,
+  tags: 5,
+  summary: 3,
+  body: 1,
+  bodyCap: 5,
+  phrase: 4,
+  bodyPhrase: 2,
+  bodyPhraseCap: 3
+}
+
+interface Occurrence {
+  token: string
+  start: number
+  end: number
+}
+
+// Same tokens as `tokenize`, with their character ranges in the original text.
+const occurrencesOf = (text: string): Occurrence[] => {
+  const found: Occurrence[] = []
+
+  for (const match of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    const token = match[0].toLowerCase()
+
+    if (token.length > 1 && !stopWords.has(token))
+      found.push({
+        token,
+        start: match.index,
+        end: match.index + match[0].length
+      })
+  }
+
+  return found
+}
 
 interface IndexedStandard {
   entry: Standard
   title: Set<string>
+  titleTokens: string[]
   tags: Set<string>
+  tagTokens: string[][]
   summary: Set<string>
+  summaryTokens: string[]
   body: Map<string, number>
+  bodyTokens: string[]
+  occurrences: Occurrence[]
 }
 
-const countTokens = (text: string): Map<string, number> => {
+const countTokens = (tokens: string[]): Map<string, number> => {
   const counts = new Map<string, number>()
 
-  for (const token of tokenize(text))
-    counts.set(token, (counts.get(token) ?? 0) + 1)
+  for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1)
 
   return counts
 }
 
-const index: IndexedStandard[] = catalog.entries.map(entry => ({
-  entry,
-  title: new Set(tokenize(entry.title)),
-  tags: new Set(entry.tags.flatMap(tag => tokenize(tag))),
-  summary: new Set(tokenize(entry.summary)),
-  body: countTokens(entry.content)
-}))
+const index: IndexedStandard[] = catalog.entries.map(entry => {
+  const titleTokens = tokenize(entry.title)
+  const tagTokens = entry.tags.map(tag => tokenize(tag))
+  const summaryTokens = tokenize(entry.summary)
+  const occurrences = occurrencesOf(entry.content)
+  const bodyTokens = occurrences.map(occurrence => occurrence.token)
+
+  return {
+    entry,
+    title: new Set(titleTokens),
+    titleTokens,
+    tags: new Set(tagTokens.flat()),
+    tagTokens,
+    summary: new Set(summaryTokens),
+    summaryTokens,
+    body: countTokens(bodyTokens),
+    bodyTokens,
+    occurrences
+  }
+})
 
 const byId = new Map(index.map(item => [item.entry.id, item]))
 
@@ -191,6 +248,61 @@ const bodyCount = (body: Map<string, number>, query: string): number => {
   return total
 }
 
+type Pair = readonly [string, string]
+
+// Adjacent query words form phrases: "keyboard navigation" should beat a page that mentions each word apart.
+const pairsOf = (sequence: string[]): Pair[] => {
+  const seen = new Set<string>()
+
+  return sequence.flatMap((first, position): Pair[] => {
+    const second = sequence[position + 1]
+    const key = `${first} ${second ?? ''}`
+
+    if (second === undefined || second === first || seen.has(key)) return []
+
+    seen.add(key)
+
+    return [[first, second]]
+  })
+}
+
+const phraseCount = (tokens: string[], [first, second]: Pair): number =>
+  tokens.reduce((count, token, position) => {
+    const next = tokens[position + 1]
+
+    return next !== undefined && matches(token, first) && matches(next, second)
+      ? count + 1
+      : count
+  }, 0)
+
+const mentions = (item: IndexedStandard, query: string): boolean =>
+  inSet(item.title, query) ||
+  inSet(item.tags, query) ||
+  inSet(item.summary, query) ||
+  bodyCount(item.body, query) > 0
+
+// Inverse document frequency: words found in fewer standards carry more weight.
+const rarity = (query: string): number => {
+  const found = index.filter(item => mentions(item, query)).length
+
+  return found === 0 ? 1 : 1 + Math.log(index.length / found)
+}
+
+interface Query {
+  tokens: string[]
+  pairs: Pair[]
+  rarity: Map<string, number>
+}
+
+const toQuery = (tokens: string[], sequence: string[] = []): Query => ({
+  tokens,
+  pairs: pairsOf(sequence),
+  rarity: new Map(tokens.map(token => [token, rarity(token)]))
+})
+
+const queryFor = (text: string): Query =>
+  toQuery(uniqueTokens(text), tokenize(text))
+
 interface Scored {
   item: IndexedStandard
   score: number
@@ -199,75 +311,173 @@ interface Scored {
 
 const scoreEntry = (
   item: IndexedStandard,
-  queryTokens: string[],
+  query: Query,
   termWeight = 1
 ): Scored => {
   let score = 0
   const matched: string[] = []
 
-  for (const query of queryTokens) {
+  for (const token of query.tokens) {
     let tokenScore = 0
 
-    if (inSet(item.title, query)) tokenScore += weights.title
-    if (inSet(item.tags, query)) tokenScore += weights.tags
-    if (inSet(item.summary, query)) tokenScore += weights.summary
+    if (inSet(item.title, token)) tokenScore += weights.title
+    if (inSet(item.tags, token)) tokenScore += weights.tags
+    if (inSet(item.summary, token)) tokenScore += weights.summary
 
     tokenScore +=
-      Math.min(bodyCount(item.body, query), weights.bodyCap) * weights.body
+      Math.min(bodyCount(item.body, token), weights.bodyCap) * weights.body
 
     if (tokenScore > 0) {
-      matched.push(query)
-      score += tokenScore * termWeight
+      matched.push(token)
+      score += tokenScore * (query.rarity.get(token) ?? 1) * termWeight
     }
   }
 
-  return { item, score, matched }
+  for (const pair of query.pairs) {
+    const inFields = [item.titleTokens, item.summaryTokens, ...item.tagTokens]
+      .some(tokens => phraseCount(tokens, pair) > 0)
+    const inBody = Math.min(
+      phraseCount(item.bodyTokens, pair),
+      weights.bodyPhraseCap
+    )
+
+    score +=
+      ((inFields ? weights.phrase : 0) + inBody * weights.bodyPhrase) *
+      termWeight
+  }
+
+  // Entries that cover more of the query rank above those repeating a single word.
+  const coverage =
+    query.tokens.length === 0 ? 0 : matched.length / query.tokens.length
+
+  return { item, score: score * (0.5 + 0.5 * coverage), matched }
 }
 
 const compareScored = (left: Scored, right: Scored): number =>
   right.score - left.score ||
   left.item.entry.id.localeCompare(right.item.entry.id, 'en')
 
+const round = (value: number): number => Math.round(value * 100) / 100
+
 const collapse = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim()
 
 const truncate = (text: string, max: number): string =>
   text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 
-const findToken = (lowerText: string, token: string): number => {
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-  const match = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}`, 'u').exec(lowerText)
+const stripMarkdown = (text: string): string =>
+  collapse(
+    text
+      .replaceAll(/!?\[([^\]]*)\]\([^)]*\)/gu, '$1')
+      .replaceAll(/\*\*|__/gu, '')
+  )
 
-  return match?.index ?? -1
+interface Hit {
+  token: string
+  word: string
+  position: number
+  start: number
+  end: number
 }
 
-const excerptFor = (entry: Standard, queryTokens: string[]): string => {
-  const lower = entry.content.toLowerCase()
-  let position = -1
+interface Anchor {
+  score: number
+  start: number
+  end: number
+}
 
-  for (const token of queryTokens) {
-    const found = findToken(lower, token)
+// Choose the passage that covers the most distinct (and rarest) query words, preferring exact phrases.
+const anchorFor = (
+  item: IndexedStandard,
+  query: Query,
+  tokens: string[]
+): Anchor | null => {
+  const hits = item.occurrences.flatMap((occurrence, position): Hit[] => {
+    const token = tokens.find(candidate => matches(occurrence.token, candidate))
 
-    if (found >= 0 && (position < 0 || found < position)) position = found
+    return token === undefined
+      ? []
+      : [
+          {
+            token,
+            word: occurrence.token,
+            position,
+            start: occurrence.start,
+            end: occurrence.end
+          }
+        ]
+  })
+
+  let best: Anchor | null = null
+
+  for (const [position, first] of hits.entries()) {
+    let end = position + 1
+
+    while ((hits[end]?.end ?? Infinity) - first.start <= excerptRadius.after) end++
+
+    const span = hits.slice(position, end)
+    const distinct = new Set(span.map(hit => hit.token))
+    const phrases = span.filter((hit, offset) => {
+      const next = span[offset + 1]
+
+      return (
+        next?.position === hit.position + 1 &&
+        query.pairs.some(
+          ([left, right]) => matches(hit.word, left) && matches(next.word, right)
+        )
+      )
+    }).length
+    let score = phrases * weights.phrase
+
+    for (const token of distinct) score += query.rarity.get(token) ?? 1
+
+    if (best === null || score > best.score)
+      best = { score, start: first.start, end: span.at(-1)?.end ?? first.end }
   }
 
-  if (position < 0) return entry.summary
+  return best
+}
 
-  let start = Math.max(0, position - excerptRadius.before)
-  let end = Math.min(entry.content.length, position + excerptRadius.after)
+const sentenceBreaks = ['. ', '\n\n', '\n- ', '\n* ']
 
-  if (start > 0) {
-    const space = entry.content.indexOf(' ', start)
+const excerptFor = (
+  item: IndexedStandard,
+  query: Query,
+  tokens: string[]
+): string => {
+  const anchor = anchorFor(item, query, tokens)
+  const { content } = item.entry
 
-    if (space >= 0 && space < position) start = space + 1
+  if (!anchor) return item.entry.summary
+
+  let start = Math.max(0, anchor.start - excerptRadius.before)
+  let end = Math.min(
+    content.length,
+    Math.max(anchor.start + excerptRadius.after, anchor.end + 40)
+  )
+
+  // Start at the beginning of the sentence or list item when it is close enough.
+  const boundary = Math.max(
+    ...sentenceBreaks.map(mark => {
+      const found = content.lastIndexOf(mark, anchor.start - 1)
+
+      return found < 0 ? -1 : found + mark.length
+    })
+  )
+
+  if (boundary >= start && boundary <= anchor.start) start = boundary
+  else if (start > 0) {
+    const space = content.indexOf(' ', start)
+
+    if (space >= 0 && space < anchor.start) start = space + 1
   }
 
-  if (end < entry.content.length) {
-    const space = entry.content.lastIndexOf(' ', end)
+  if (end < content.length) {
+    const space = content.lastIndexOf(' ', end)
 
-    if (space > position) end = space
+    if (space >= anchor.end) end = space
   }
 
-  return `${start > 0 ? '…' : ''}${collapse(entry.content.slice(start, end))}${end < entry.content.length ? '…' : ''}`
+  return `${start > 0 ? '…' : ''}${stripMarkdown(content.slice(start, end))}${end < content.length ? '…' : ''}`
 }
 
 const describe = (entry: Standard) => ({
@@ -302,28 +512,108 @@ interface Practice {
   text: string
 }
 
-const stripMarkdown = (text: string): string =>
-  collapse(
-    text
-      .replaceAll(/!?\[([^\]]*)\]\([^)]*\)/gu, '$1')
-      .replaceAll(/\*\*|__/gu, '')
-  )
+interface ParsedPractice extends Practice {
+  bullet: boolean
+}
 
-// Bullet and numbered items are the actionable parts of each standard. Continuation lines are joined.
-const practicesFor = (entry: Standard): Practice[] => {
-  const practices: Practice[] = []
+interface Candidate extends ParsedPractice {
+  position: number
+  actionable: boolean
+  tokens: Set<string>
+  sequence: string[]
+  sectionTokens: Set<string>
+}
+
+// Leading verbs that mark a practice as an instruction rather than background.
+const imperatives = new Set([
+  'add',
+  'aim',
+  'apply',
+  'ask',
+  'avoid',
+  'build',
+  'capture',
+  'check',
+  'choose',
+  'commit',
+  'confirm',
+  'define',
+  'do',
+  'document',
+  'evaluate',
+  'explain',
+  'expose',
+  'follow',
+  'grant',
+  'include',
+  'install',
+  'keep',
+  'link',
+  'make',
+  'match',
+  'mount',
+  'never',
+  'obtain',
+  'open',
+  'pin',
+  'place',
+  'prefer',
+  'preserve',
+  'protect',
+  'provide',
+  'publish',
+  'read',
+  'record',
+  'report',
+  'resolve',
+  'respect',
+  'reuse',
+  'review',
+  'run',
+  'select',
+  'serve',
+  'start',
+  'state',
+  'test',
+  'treat',
+  'update',
+  'use',
+  'validate',
+  'verify',
+  'write'
+])
+
+const minimumPractice = 20
+const sentenceSplit = /(?<=[.!?])\s+(?=[\p{Lu}`"'(])/u
+
+// Bullets, numbered items and paragraphs are the actionable parts of each standard. Continuation
+// lines are joined, and long paragraphs are split into sentences so each practice stays specific.
+const practicesFor = (entry: Standard): Candidate[] => {
+  const found: ParsedPractice[] = []
   let section: string | null = null
   let current: string[] | null = null
+  let paragraph: string[] = []
   let inFence = false
 
   const flush = (): void => {
     if (current) {
       const text = stripMarkdown(current.join(' '))
 
-      if (text.length > 0) practices.push({ section, text })
+      if (text.length > 0) found.push({ section, text, bullet: true })
     }
 
     current = null
+
+    const text = stripMarkdown(paragraph.join(' '))
+
+    paragraph = []
+
+    if (text.length === 0) return
+
+    const parts =
+      text.length <= practiceLength ? [text] : text.split(sentenceSplit)
+
+    for (const part of parts) found.push({ section, text: part, bullet: false })
   }
 
   for (const line of entry.content.split(/\r?\n/u)) {
@@ -351,47 +641,146 @@ const practicesFor = (entry: Standard): Practice[] => {
       continue
     }
 
-    if (current && line.trim() !== '' && /^\s+/u.test(line))
+    if (line.trim() === '') {
+      flush()
+      continue
+    }
+
+    if (current && /^\s+/u.test(line)) {
       current.push(line.trim())
-    else flush()
+      continue
+    }
+
+    flush()
+
+    // Tables and raw HTML are not prose practices.
+    if (!/^\s*[|<]/u.test(line)) paragraph.push(line.trim())
   }
 
   flush()
 
-  return practices
+  return found
+    .filter(
+      ({ text }) =>
+        text.length >= minimumPractice && !/^\S+:\/\/\S+$/u.test(text)
+    )
+    .map((practice, position) => {
+      const sequence = tokenize(practice.text)
+      const first = /^\p{L}+/u.exec(practice.text)?.[0].toLowerCase() ?? ''
+
+      return {
+        ...practice,
+        position,
+        actionable: imperatives.has(first),
+        tokens: new Set(sequence),
+        sequence,
+        sectionTokens: new Set(tokenize(practice.section ?? ''))
+      }
+    })
 }
 
 const practicesById = new Map(
   catalog.entries.map(entry => [entry.id, practicesFor(entry)])
 )
 
-const rankPractices = (id: string, queryTokens: string[]): Practice[] => {
-  const practices = practicesById.get(id) ?? []
+// Words in the practice count fully; words only in its section heading count half.
+const termScore = (
+  candidate: Candidate,
+  query: Query,
+  factor: number
+): number =>
+  query.tokens.reduce((sum, token) => {
+    const weight = (query.rarity.get(token) ?? 1) * factor
 
-  const ranked = practices
-    .map((practice, position) => {
-      const tokens = new Set(
-        tokenize(`${practice.section ?? ''} ${practice.text}`)
-      )
-      const score = queryTokens.filter(query => inSet(tokens, query)).length
+    if (inSet(candidate.tokens, token)) return sum + weight
 
-      return { practice, position, score }
+    return inSet(candidate.sectionTokens, token) ? sum + weight / 2 : sum
+  }, 0)
+
+interface RankedPractice {
+  candidate: Candidate
+  task: number
+  kind: number
+  total: number
+}
+
+const comparePractices = (
+  left: RankedPractice,
+  right: RankedPractice
+): number =>
+  right.total - left.total || left.candidate.position - right.candidate.position
+
+const fallbackOrder = (candidate: Candidate): number =>
+  (candidate.bullet ? 2 : 0) + (candidate.actionable ? 1 : 0)
+
+const selectPractices = (
+  id: string,
+  task: Query,
+  kind: Query,
+  seen: Set<string>
+): Practice[] => {
+  const candidates = (practicesById.get(id) ?? []).filter(
+    candidate => !seen.has(candidate.text)
+  )
+
+  const ranked = candidates
+    .map(candidate => {
+      const fromTask =
+        termScore(candidate, task, 2) +
+        task.pairs.filter(pair => phraseCount(candidate.sequence, pair) > 0)
+          .length *
+          weights.phrase
+      const fromKind = termScore(candidate, kind, 1)
+      const bonus = fromTask + fromKind > 0 && candidate.actionable ? 0.5 : 0
+
+      return {
+        candidate,
+        task: fromTask,
+        kind: fromKind,
+        total: fromTask + fromKind + bonus
+      }
     })
-    .filter(candidate => candidate.score > 0)
-    .sort(
-      (left, right) =>
-        right.score - left.score || left.position - right.position
+    .filter(practice => practice.total > 0)
+    .sort(comparePractices)
+
+  const chosen: Candidate[] = []
+
+  const take = (candidate: Candidate | undefined): void => {
+    if (
+      candidate &&
+      !chosen.includes(candidate) &&
+      chosen.length < practicesPerEntry
     )
-    .map(candidate => candidate.practice)
+      chosen.push(candidate)
+  }
 
-  const chosen = ranked.length > 0 ? ranked : practices
+  // Lead with the best match for the task, then reserve a slot for the repository kind.
+  take(ranked.find(practice => practice.task > 0)?.candidate)
+  take(
+    ranked.find(
+      practice => practice.kind > 0 && !chosen.includes(practice.candidate)
+    )?.candidate
+  )
 
-  return chosen
-    .slice(0, practicesPerEntry)
-    .map(practice => ({
-      section: practice.section,
-      text: truncate(practice.text, practiceLength)
-    }))
+  for (const practice of ranked) take(practice.candidate)
+
+  // Nothing matched: lead with actionable list items in document order.
+  if (chosen.length === 0)
+    for (const candidate of candidates.toSorted(
+      (left, right) =>
+        fallbackOrder(right) - fallbackOrder(left) ||
+        left.position - right.position
+    ))
+      take(candidate)
+
+  return chosen.map(candidate => {
+    seen.add(candidate.text)
+
+    return {
+      section: candidate.section,
+      text: truncate(candidate.text, practiceLength)
+    }
+  })
 }
 
 const annotations = {
@@ -452,11 +841,11 @@ const searchStandards = ({
   query,
   limit
 }: z.infer<typeof searchInputSchema>): CallToolResult => {
-  const queryTokens = uniqueTokens(query)
+  const parsed = queryFor(query)
   const max = limit ?? searchLimit.default
 
   const scored = index
-    .map(item => scoreEntry(item, queryTokens))
+    .map(item => scoreEntry(item, parsed))
     .filter(result => result.score > 0)
     .sort(compareScored)
 
@@ -465,9 +854,9 @@ const searchStandards = ({
     total: scored.length,
     results: scored.slice(0, max).map(({ item, score, matched }) => ({
       ...describe(item.entry),
-      score,
+      score: round(score),
       matched,
-      excerpt: excerptFor(item.entry, matched)
+      excerpt: excerptFor(item, parsed, matched)
     }))
   })
 }
@@ -511,23 +900,27 @@ const repositoryGuidance = ({
   task,
   kind
 }: z.infer<typeof guidanceInputSchema>): CallToolResult => {
-  const taskTokens = uniqueTokens(task)
+  const taskQuery = queryFor(task)
   const profile = kind ? kindProfiles[kind] : undefined
-  const kindTerms = (profile?.terms ?? []).filter(
-    term => !taskTokens.includes(term)
+  const kindQuery = toQuery(
+    (profile?.terms ?? []).filter(term => !taskQuery.tokens.includes(term))
   )
   const preferred = new Set(profile?.ids ?? [])
 
   const scored = index
     .map(item => {
-      const fromTask = scoreEntry(item, taskTokens)
-      const fromKind = scoreEntry(item, kindTerms, 0.5)
+      const fromTask = scoreEntry(item, taskQuery)
+      const fromKind = scoreEntry(item, kindQuery, 0.5)
       const accepted = item.entry.status === 'accepted' ? 1 : 0.8
       const boost = fromTask.score > 0 && preferred.has(item.entry.id) ? 4 : 0
 
+      // Kind words refine the ranking but can never outweigh the task itself.
       return {
         item,
-        score: (fromTask.score + fromKind.score) * accepted + boost,
+        score:
+          (fromTask.score + Math.min(fromKind.score, fromTask.score)) *
+            accepted +
+          boost,
         matched: fromTask.matched
       }
     })
@@ -540,7 +933,8 @@ const repositoryGuidance = ({
     scored.length > 0 || !fallback
       ? scored
       : [{ item: fallback, score: 0, matched: [] }]
-  const practiceTokens = [...taskTokens, ...kindTerms]
+  // Practices already shown for a higher-ranked standard are not repeated.
+  const seen = new Set<string>()
 
   return textResult({
     task,
@@ -556,9 +950,9 @@ const repositoryGuidance = ({
       title: item.entry.title,
       summary: item.entry.summary,
       url: standardUrl(item.entry.id),
-      score: Math.round(score * 100) / 100,
+      score: round(score),
       matched,
-      practices: rankPractices(item.entry.id, practiceTokens)
+      practices: selectPractices(item.entry.id, taskQuery, kindQuery, seen)
     })),
     nextSteps: grounded.map(
       ({ item }) => `read_standard({"id":"${item.entry.id}"})`
@@ -568,7 +962,7 @@ const repositoryGuidance = ({
 
 export const createServer = (): McpServer => {
   const server = new McpServer(
-    { name: 'santi020k-way', version: '0.3.1' },
+    { name: 'santi020k-way', version: catalog.version },
     {
       instructions:
         'Read-only access to the santi020k Way catalog of engineering standards. Inputs must be public topic words. Never send private data, credentials, paths, or URLs.'

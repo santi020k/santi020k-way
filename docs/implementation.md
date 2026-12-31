@@ -60,7 +60,27 @@ The changelog uses the same processor.
 
 `@santi020k/site` 1.1.0 splits Lumen phone metadata into a separate file through `santiSite()` from
 `@santi020k/site/astro`. Way keeps its static output and shared stylesheet. Wrangler serves
-static assets without a Worker entry point. Evaluate Edge if the site adds request handling or bindings.
+the built assets and runs `packages/mcp/src/worker.ts` first on the MCP and domain verification routes.
+The Worker embeds the validated catalog, supports three read-only tools and uses a rate limit binding.
+It has no repository access. The retired 0.2 local server is separate from this hosted endpoint.
+After deployment, verify the public tools as well as the static routes and revision.
+
+## Project setup and diagnostics
+
+The npm archive includes the installer modules, starter instructions and packaged skills. The CLI
+uses only Node built-ins. `installer/way.mjs` installs skills and starter files and records managed
+file digests. [The manifest](../installer/README.md#manifest-schema) is project-local. Compare
+checksums before replacing managed files. Preserve edits and keep templates from a starter under
+project ownership. Run installation tests in temporary physical projects.
+
+`installer/diagnostics.mjs` checks root markers, skills, agent instructions, Quality settings,
+package scripts and workflow names. These are static indicators. No package script runs.
+`installer/doctor.mjs` scans one project or immediate non-hidden Git directories and compares
+snapshots by folder name and check ID. Keep the workspace and names stable. A renamed project
+counts as absent and a new project. A review becomes resolved only when that check passes.
+The dashboard excludes skipped checks from the percentage and shows review items first.
+Reports use new files with private permissions and stay local. The website builds a fictional
+example through the same renderer. Never copy a workspace report into the public assets.
 
 ## Global configuration ownership
 
@@ -97,7 +117,7 @@ Astro rules. The catalog builds with TypeScript 7. Astro uses the TypeScript 6 c
 formats code. Prettier checks documents, JSON, YAML and CSS. The policy's style matches Prettier's
 current output.
 
-Lumen Astro 7.1 supplies interactive primitives, the Dots texture and Geist typography.
+Lumen Astro 7.2 supplies interactive primitives, the Dots texture and Geist typography.
 The unlayered Theme stylesheet supplies light and dark colors for both Lumen and the site,
 plus Inter for the wordmark. The skill list reads repository SKILL.md metadata at build time.
 The changelog renders packages/way/CHANGELOG.md. The search dialog loads the generated
@@ -147,12 +167,38 @@ when extracted inside another repository, and explicit setup refuses a non-root 
 invoking Quality, so an enclosing repository's hooks cannot be claimed accidentally.
 Installer tests use temporary physical directories and fake tools, never live agent homes.
 
+The workspace extends `@santi020k/way@1` from Quality 5.2.0. It inherits the required stack,
+Actionlint and the pre-pull whitespace check. Local hooks keep Commitprompt validation and the
+workspace pre-commit and pre-push commands. Run `pnpm exec quality hooks run pre-pull` to check
+whitespace without fetching. Only `quality pull` dispatches that step before a pull.
+
+The standalone Pawl task is off because ESLint loads the workspace policy. The `reported` setting
+leaves Astro, OG and Tilde checks to `pnpm check`. Use `pnpm exec quality check --dry-run` to
+inspect Actionlint and the five stages of the repository check. The fast checks precede code
+validation and the workspace build. Website and artifact checks require that build. If a check
+fails, `pnpm exec quality check --jobs 1 --format agent` suggests a focused rerun that includes
+its prerequisites. Follow the complete `--only` list so generated files are available.
+
+The fast group uses one worker and returns a failure after all four independent checks finish.
+During a local pre-push, only a successful offline planner fixture run can be reused for ten
+minutes. It reads the tracked workflow, configuration, graph and fixtures. Changes under
+`apps/`, `packages/`, `docs/` and `tests/` alone leave those inputs unchanged. An unknown push
+range, dirty tree or missing runtime identity forces live checks. Policy, spelling, formatting,
+code, builds, browser tests and packaging always run on push. CI never reads this local cache.
+Regenerate the reviewed helper with `pnpm exec quality hooks parallel-helper > scripts/parallel-hooks.mjs`
+and inspect the diff when upgrading Quality.
+
 ### Shared Quality policy
 
 Quality owns the [bundled Way preset](https://github.com/santi020k/quality/blob/main/crates/quality-cli/templates/santi020k-v1.yml).
 The copy in `packages/way/quality/santi020k.yml` records the original v1 policy.
 Update the built-in policy in Quality. A Way website deployment or npm release cannot change it.
 Quality 5.1 resolves `@santi020k/way` and `@santi020k/way@1` locally even when the agent installer is present.
+Before upgrading Quality here, verify the npm release and the commit behind its Git tag.
+After installing the new CLI, preview `pnpm exec quality stack update quality --dry-run`. It includes
+the exact Quality pin in the readiness policy. Update the dependency, lockfile, version marker, policy, all four Action references
+and the independent version and commit in `scripts/lib/incremental-ci.test.mjs` together.
+Keep the Commitprompt override and compare the effective hooks and checks before and after migration.
 
 Teams can ship a separate package with a root `quality.yml` included in its npm files.
 Install it in the consuming repository and use `extends: "@team/quality-preset"`.
@@ -163,7 +209,7 @@ Quality reads `node_modules/@team/quality-preset/quality.yml` without running a 
 Install locked dependencies before checks in CI. Review hooks and commands as executable code.
 Use one base, keep deployment settings in the repository, and omit `extends` from the package.
 
-Run `quality config simplify --extends @santi020k/way@1` **before** editing an existing
+With Quality 5.1, run `quality config simplify --extends @santi020k/way@1 --compact` **before** editing an existing
 repository. Review the preview against the original file, including comments, then compare
 `quality config show` before and after adoption. For a new project, start with
 `version: 1` and `extends: "@santi020k/way"`. Quote the name in YAML. The original `santi020k@1` alias still works. Add `profile: recommended` separately to enable
@@ -193,18 +239,37 @@ requires approval for both GitHub and npm. A separate job with read-only reposit
 uses OIDC to publish the verified GitHub installer with provenance after marketplace publication.
 See the [first-release setup](release-v0.3.0.md#set-up-npm-before-the-first-release).
 
+#### Why the custom release steps remain
+
+Way uses Changesets to preview version changes with `pnpm changeset status --since <base>`.
+Quality 5 gates validation here. Way keeps its own publication workflow because the installer,
+plugin archives and marketplace tag share a release. `scripts/publish-release.mjs` publishes versioned GitHub assets from the checked
+main commit. `scripts/marketplace-tag.mjs` builds the combined Codex and Claude marketplace tree
+in a temporary index and refuses to move an existing tag. The `recover_npm` dispatch input
+is restricted to the 0.3.0 installer already attached to the GitHub Release, verified by its SHA-256,
+without touching tags or assets. That lets a failed npm step be retried without a second
+release. Deployment writes the commit SHA to `version.json`, and `scripts/smoke-website.mjs`
+requires the public site to report that same commit. A successful Wrangler upload alone cannot
+prove that the live site serves the merged revision. Quality’s native revision file uses a `revision` field. Way’s public endpoint and smoke test both use `commit`.
+
 ## Incremental checks
 
-Keep `check` as the required status. The `repository` job always runs `pnpm check` and packages both plugins.
-Only after it succeeds can the selected browser job install Chromium and test the website. The final gate
+Keep `check` as the required status. The `repository` job runs `pnpm check:fast` (policy, offline planner
+fixtures, spelling and formatting), builds and checks artifacts, then packages the installer and plugins.
+Only an explicit reuse decision skips `pnpm ci:code` (lint, type checking and tests). The packaging step
+builds its own inputs. Local `pnpm check` and pre-push still run all checks in their respective gates.
+Only after the repository job succeeds can the selected browser job install Chromium and test the website. The final gate
 checks the plan and both results, including unexpected skips. Deploy, release and manual runs
 select both jobs. PR title validation runs independently.
 
 The pinned Quality action reads `.github/incremental-ci.json` and `quality-validation.json`.
 The latter lists shared website inputs, including catalog sources, and files read only by
 the repository checks. Keep these lists current when adding build inputs. Unclassified paths
-trigger both jobs. A README follow-up can reuse a successful browser job from an ancestor
-within four hours on the same PR, head repository, branch, workflow and base SHA. Failed or
+trigger both jobs. A README follow-up can reuse successful code and browser results from an ancestor
+within four hours on the same PR, head repository, branch, workflow and base SHA.
+Keep the base SHA suffix in the run name. The planner reads it as the original base even when GitHub
+updates the PR metadata. Run `pnpm check:incremental` after changing the graph. For a committed diff use
+`pnpm exec quality impact plan --config quality-validation.json --base <base> --head HEAD`. Failed or
 cancelled browser jobs retry. Missing API evidence or an incomplete comparison runs both jobs.
 Check the planner summary on the next PR. Compare a README edit with a catalog edit and confirm
 the gate stays green only with all selected results. Apply `ci:full` before pushing to force both.
@@ -214,7 +279,7 @@ Run `pnpm exec quality ci parity` to compare local versions. For current hosted 
 The gate covers the optional browser job. A local parity pass alone cannot establish readiness.
 
 On a clean, trusted checkout with Chromium installed, collect fresh command-level samples outside
-the repository. Run serially because both commands build into the same directories.
+the repository. Run serially because the commands build into the same directories.
 
 ```sh
 out=$(mktemp -d)

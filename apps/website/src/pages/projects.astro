@@ -1,0 +1,154 @@
+---
+import { Button, Code, Icon } from '@santi020k/lumen-astro'
+
+import Base from '../layouts/Base.astro'
+
+const starters = [
+  {
+    id: 'library', title: 'Library', example: 'Add a public export',
+    when: 'Other projects install your code as a package.',
+    build: 'Expose a small typed function through the package entry point. Update the README and add a Changeset describing its effect on consumers.',
+    check: 'Pack the library locally. Install the archive in an empty fixture, import the new function and check its types before preparing a release.',
+    skill: 'way-release'
+  },
+  {
+    id: 'website', title: 'Website', example: 'Add a search dialog',
+    when: 'People use your project through a browser.',
+    build: 'Use a Lumen dialog with a labeled search field. Include an empty result and announce the result count. Restore focus to the trigger on close.',
+    check: 'Try the longest label on a phone, open the dialog with Enter and close it with Escape. Repeat in both themes before deploying the reviewed build.',
+    skill: 'check-the-app'
+  },
+  {
+    id: 'service', title: 'Service', example: 'Add a status endpoint',
+    when: 'An application calls your API or Worker.',
+    build: 'Expose a read-only status route. Keep secrets in runtime bindings. Use a local fixture to simulate an unavailable dependency.',
+    check: 'Assert a successful response and a safe error with no private details. Run integration tests locally and verify the deployed revision after approval.',
+    skill: 'cloudflare-worker-d1'
+  },
+  {
+    id: 'native', title: 'Native app', example: 'Add a settings screen',
+    when: 'You distribute an app for a phone or desktop.',
+    build: 'Use system controls for a preference and store it in an isolated test profile. Support larger text and the platform’s accessibility settings.',
+    check: 'Restart the app and confirm the preference persists. Test clean installation and upgrades before signing an archive from a version tag.',
+    skill: 'store-release'
+  }
+]
+---
+
+<Base title="Project guide" description="Choose a Way starter, follow an example and compare repository health over time.">
+  <header class="page-intro">
+    <p class="eyebrow">Project guide / Way 0.4</p>
+    <h1>Choose a starting point.</h1>
+    <p class="lead">
+      Pick what you deliver to see a starter and an example change.
+      Already have a project? <a href="#health">Check its health first.</a>
+    </p>
+    <p class="callout">
+      The <code>init</code> and <code>doctor</code> commands require Way 0.4 or later.
+      Check the published version with <code>npm view @santi020k/way version</code>.
+    </p>
+  </header>
+  <section aria-label="Starter guide" class="planner">
+    <div class="kinds" hidden role="group" aria-label="Project type">
+      {starters.map(({ id, title }, index) => (
+        <Button variant="outline" data-kind={id} aria-pressed={index === 0}>{title}</Button>
+      ))}
+    </div>
+    <div aria-live="polite">
+      {starters.map(({ id, title, example, when, build, check, skill }) => (
+        <section data-project={id} class="example">
+          <div>
+            <p class="eyebrow">{title} / Starter</p>
+            <h2>{example}</h2>
+            <p>{when}</p>
+            <Code variant="block" copy language="bash" code={`npx @santi020k/way init ${id}`} />
+            <a class="text-action" href={`/skills/${skill}/`}>
+              Explore {skill} <Icon name="arrow-right" />
+            </a>
+          </div>
+          <div class="steps">
+            <h3><span class="row-number">01</span> Build</h3>
+            <p>{build}</p>
+            <h3><span class="row-number">02</span> Verify</h3>
+            <p>{check}</p>
+          </div>
+        </section>
+      ))}
+    </div>
+    <p class="callout">Run the starter in your project root with Node 22.23.4 or newer.
+      It adds instructions, skills and Quality configuration. Preview with <code>--dry-run</code> to see which unchanged Way templates it can replace.
+      Review the additions and run <code>quality config show</code> with Quality 5.1 or newer.</p>
+  </section>
+  <div class="guide-steps">
+    <section id="health">
+      <span class="row-number">Repository health</span>
+      <h2>Start with a local check</h2>
+      <p>Inspect this project, then preview updates to installed skills. Compare any edits before running the upgrade without <code>--dry-run</code>.</p>
+      <Code variant="block" copy language="bash" code={'npx @santi020k/way doctor\nnpx @santi020k/way upgrade --dry-run'} />
+      <p>For example, if the report flags a missing type check, add a script using your existing compiler, run it locally and include it in CI. Run the doctor again to confirm the configuration changed.</p>
+      <a class="text-action" href="/standards/quality/">Read the quality standard <Icon name="arrow-right" /></a>
+    </section>
+    <section>
+      <span class="row-number">Workspace / Local dashboard</span>
+      <h2>Track adoption over time</h2>
+      <p>From a private reports folder, replace <code>../projects</code> with the folder containing your Git repositories. Save a baseline, fix a finding, then run the second command.</p>
+      <Code variant="block" copy language="bash" code={'npx @santi020k/way doctor --workspace ../projects --save first.json\nnpx @santi020k/way doctor --workspace ../projects --compare first.json --save next.json --dashboard health.html'} />
+      <p>Open <code>health.html</code> locally. Filter projects that need review and expand a row to see suggested fixes. Reports include folder names. Keep them private and use fresh filenames on each run.</p>
+      <a class="text-action" href="/downloads/example.html">Explore a sample dashboard <Icon name="arrow-right" /></a>
+    </section>
+  </div>
+</Base>
+
+<script>
+  const group = document.querySelector<HTMLElement>('.kinds')
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-kind]')
+  const panels = document.querySelectorAll<HTMLElement>('[data-project]')
+
+  function selectKind(kind: string | undefined) {
+    for (const panel of panels) panel.hidden = panel.dataset.project !== kind
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.kind === kind))
+  }
+
+  if (group && buttons.length && buttons.length === panels.length) {
+    for (const button of buttons)
+      button.addEventListener('click', () => selectKind(button.dataset.kind))
+    selectKind(buttons[0]?.dataset.kind)
+    group.hidden = false
+  }
+</script>
+
+<style>
+  .lead a { text-decoration: underline; text-underline-offset: .25em; }
+  .planner { padding-bottom: 3rem; }
+  .kinds { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.4rem; }
+  .kinds :global(button) { min-height: 44px; padding-inline: 1.4rem; }
+  .kinds :global([aria-pressed='true']) {
+    color: var(--theme-bg);
+    background: var(--site-heading);
+    border-color: var(--site-heading);
+  }
+  .example {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    padding: clamp(1.25rem, 4vw, 3rem);
+    background: var(--site-surface);
+    border: 1px solid var(--site-line);
+    border-radius: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .example[hidden], .kinds[hidden] { display: none; }
+  .example h2 { font-size: clamp(1.8rem, 3.5vw, 2.9rem); }
+  .example h3 { display: flex; gap: 1rem; align-items: center; font-size: 1.25rem; }
+  .example p:not(.eyebrow), .callout { color: var(--site-ink-soft); max-width: 52rem; }
+  .example p:not(.eyebrow) { margin: .8rem 0 1.4rem; }
+  .steps p:last-child { margin-bottom: 0; }
+  .example a { margin-top: 1rem; overflow-wrap: anywhere; }
+  .example :global(pre) { max-width: 100%; overflow-x: auto; }
+  #health { scroll-margin-top: 6rem; }
+  @media(max-width: 800px) {
+    .example { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .kinds { display: grid; grid-template-columns: 1fr 1fr; }
+    .kinds :global(button) { padding-inline: .4rem; }
+  }
+</style>

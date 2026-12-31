@@ -79,7 +79,7 @@ test('home keeps the terrain clear of the copy as the layout reflows', async ({ 
   })
 })
 
-for (const route of ['/standards/', '/start/', '/architecture/', '/standards/design/', '/skills/', '/skills/merge-into-release/', '/ecosystem/', '/workflow/', '/changelog/']) {
+for (const route of ['/standards/', '/start/', '/projects/', '/architecture/', '/standards/design/', '/skills/', '/skills/merge-into-release/', '/ecosystem/', '/workflow/', '/changelog/']) {
   test(`${route} is accessible and fits the viewport`, async ({ page }) => {
     await expectAccessibleRoute(page, route)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

@@ -3,7 +3,20 @@
   "workflow": "check.yml",
   "impact": "quality-validation.json",
   "jobs": {
-    "repository": { "node": "repository" },
-    "browser": { "node": "browser" }
+    "repository": {
+      "steps": {
+        "code": {
+          "node": "code",
+          "name": "Check code"
+        },
+        "fresh": {
+          "node": "repository",
+          "name": "Verify and package"
+        }
+      }
+    },
+    "browser": {
+      "node": "browser"
+    }
   }
 }

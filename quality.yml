@@ -1,28 +1,28 @@
 # yaml-language-server: $schema=https://quality.santi020k.com/quality.schema.json
-# quality.yml — one code-quality workflow for this repository
-# Tools are auto-detected; entries below make the selected policy explicit.
-# A canonical repository script replaces analyzer checks when one is detected,
-# while the analyzers remain available to `quality format` and `quality fix`.
 version: 1
+extends: '@santi020k/way@1'
+tools:
+  # pnpm check owns these through typecheck, check:website and check:spelling.
+  astro-check: reported
+  santi-og: reported
+  tilde: reported
 tasks:
-  repository-check:
-    name: Repository check (check)
-    command: pnpm
-    args: [run, check]
+  # ESLint already loads the workspace Pawl policy.
+  pawl: off
+  fast: [pnpm, run, check:fast]
+  code: { run: [pnpm, run, ci:code], depends_on: [fast] }
+  workspace-build: { run: [pnpm, run, build], depends_on: [code] }
+  website: { run: [pnpm, run, check:website], depends_on: [workspace-build] }
+  artifacts:
+    { run: [pnpm, run, check:artifacts], depends_on: [workspace-build] }
 hooks:
   commit-msg:
-    steps:
-      - name: Validate commit message
-        command: pnpm
-        args: [exec, commitprompt, validate, --input]
-        pass_hook_args: true
+    - name: Validate commit message
+      run: [pnpm, exec, commitprompt, validate, --input]
+      pass_hook_args: true
   pre-commit:
-    steps:
-      - name: Validate source, types, and formatting
-        command: pnpm
-        args: [run, pre-commit]
+    - { name: Validate source, run: [pnpm, run, pre-commit] }
   pre-push:
+    expose_push_range: true
     steps:
-      - name: Verify repository, browser behavior, and release archives
-        command: pnpm
-        args: [run, pre-push]
+      - { name: Verify repository, run: [pnpm, run, pre-push] }

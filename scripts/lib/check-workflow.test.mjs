@@ -12,7 +12,12 @@ await test('CI checks the repository before installing Chromium', () => {
 
   assert.deepEqual(browser.needs, ['plan', 'repository'])
 
-  assert.equal(repository.steps.at(-1).run, 'pnpm ci:repository')
+  assert.equal(repository.needs, 'plan')
+  assert.deepEqual(repository.steps.slice(-3).map(step => step.run), [
+    'pnpm check:fast', 'pnpm ci:code', 'pnpm check:build && pnpm package:release'
+  ])
+  assert.equal(repository.steps.at(-1).if, undefined)
+  assert.equal(repository.steps.at(-3).if, undefined)
 
   assert.equal(manifest.scripts['ci:repository'], 'pnpm check && pnpm package:release')
 

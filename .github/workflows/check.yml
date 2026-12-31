@@ -1,5 +1,5 @@
 name: Check
-run-name: CI · ${{ github.event.pull_request.number || github.ref_name }} · base ${{ github.event.pull_request.base.sha }}
+run-name: Check santi020k-way · ${{ github.event.pull_request.number && format('PR {0}', github.event.pull_request.number) || github.ref_name }} · base ${{ github.event.pull_request.base.sha }}
 on:
   pull_request: {}
   workflow_call: {}
@@ -18,38 +18,60 @@ jobs:
     timeout-minutes: 5
     outputs:
       jobs: ${{ steps.plan.outputs.jobs }}
+      steps: ${{ steps.plan.outputs.steps }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - id: plan
-        uses: santi020k/quality/actions/incremental-ci@cf8143f33e8117b7e55841585482730824817a73 # v5.0.0
+      - name: Select checks and verify earlier results
+        id: plan
+        uses: santi020k/quality/actions/incremental-ci@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
   repository:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TURBO_CACHE: ${{ github.event_name == 'pull_request' && 'local:rw,remote:r' || 'local:rw,remote:rw' }}
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: santi020k/quality/actions/setup-pnpm@cf8143f33e8117b7e55841585482730824817a73 # v5.0.0
+      - name: Set up the pnpm workspace
+        uses: santi020k/quality/actions/setup-pnpm@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
         with:
           node-version: 22.x
-      - run: pnpm ci:repository
+      - run: pnpm check:fast
+      - name: Check code
+        if: toJSON(fromJSON(needs.plan.outputs.steps).repository.code) != 'false'
+        run: pnpm ci:code
+      - name: Verify and package
+        run: pnpm check:build && pnpm package:release
   browser:
     needs: [plan, repository]
     if: fromJSON(needs.plan.outputs.jobs).browser
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TURBO_CACHE: ${{ github.event_name == 'pull_request' && 'local:rw,remote:r' || 'local:rw,remote:rw' }}
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: santi020k/quality/actions/setup-pnpm@cf8143f33e8117b7e55841585482730824817a73 # v5.0.0
+      - name: Set up the pnpm workspace
+        uses: santi020k/quality/actions/setup-pnpm@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
         with:
           node-version: 22.x
           playwright-browsers: chromium
       - run: pnpm ci:browser
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: browser-evidence
@@ -61,7 +83,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: santi020k/quality/actions/incremental-ci@cf8143f33e8117b7e55841585482730824817a73 # v5.0.0
+      - name: Verify all required checks
+        uses: santi020k/quality/actions/incremental-ci@0208a18d1c9c6fb01dcde37236b95e6468c95e11 # v5.2.0
         with:
           command: gate
           needs: ${{ toJSON(needs) }}

@@ -1,5 +1,14 @@
 # @santi020k/way
 
+## 0.4.0
+
+### Minor Changes
+
+- Start a library, website, service or native app with `way init`. Use the project guide to choose a starter and follow a worked example through verification.
+- Run `way doctor` on a project or workspace. Save a local dashboard, compare snapshots and track new, recurring and resolved findings.
+- Preview skill updates with `way upgrade --dry-run`. Keep local edits and review older installations before migrating.
+- Get more relevant handbook excerpts and task guidance from the public Codex integration. Deployment checks exercise the three read-only tools.
+
 ## 0.3.0
 
 ### Minor Changes
